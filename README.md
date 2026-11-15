@@ -1,0 +1,43 @@
+# softplc-pi5-determinism
+
+**Work in progress (J0: bench bring-up).**
+
+A virtual bottling line (filling, level check, reject sorting, injected
+faults) simulated in Python on a PC and driven over Modbus TCP by a real
+soft-PLC, OpenPLC Runtime v4, running on a Raspberry Pi 5. Supervision goes
+through OPC UA into a SCADA with alarms and history.
+
+The point of the project is one question I wanted a measured answer to: is a
+soft-PLC on a stock Linux ARM board deterministic enough to replace a
+classic PLC? I measure the scan-cycle jitter at three levels (kernel
+latency with cyclictest, the instrumented PLC scan, and end-to-end
+sensor-to-actuator latency), with the standard kernel and with PREEMPT_RT,
+idle and under load.
+
+No results yet. Nothing in this repository will be presented as a result
+until it comes from a measurement that can be replayed with the scripts here.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `src/softplc_lab/` | Python tooling (J0: Modbus bring-up probe) |
+| `plc/` | IEC 61131-3 Structured Text programs and their ST unit tests |
+| `pi/` | Scripts that run on the Raspberry Pi |
+| `docs/SETUP.md` | Bench wiring and installation, step by step |
+| `results/` | Raw measurement outputs, one folder per milestone |
+
+## Running the tests
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest
+```
+
+The ST tests run with the STruC++ test runner (`strucpp ... --test ...`),
+see `.github/workflows/ci.yml`.
+
+## License
+
+MIT for the code in this repository. OpenPLC Runtime (GPL-3.0) is not
+vendored: it is cloned at a pinned commit by `pi/install_openplc_runtime.sh`.

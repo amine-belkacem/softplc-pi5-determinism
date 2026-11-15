@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Tests
+        run: python -m pytest -v
+      - name: A wrong expected value must make the tests fail
+        run: |
+          sed 's/(0x1234, 0xEDCB),/(0x1234, 0xEDCC),/' tests/test_modbus_probe.py > /tmp/test_falsified.py
+          if python -m pytest -q -p no:cacheprovider /tmp/test_falsified.py -k echo_is_16; then
+            echo "ECHEC: the falsified test passed, the suite checks nothing"; exit 1
+          fi
+          echo "OK: the falsified expectation is caught"
+
+  plc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup STruC++ (pinned, bump on purpose only)
+        uses: Autonomy-Logic/setup-strucpp@v1
+        with:
+          version: "0.8.0"
+      - run: strucpp --version
+      - name: Compile the J0 program
+        run: |
+          mkdir -p build
+          strucpp plc/heartbeat/heartbeat_fb.st plc/heartbeat/heartbeat_main.st -o build/heartbeat.cpp
+      - name: ST unit tests
+        run: strucpp plc/heartbeat/heartbeat_fb.st --test plc/heartbeat/test_heartbeat.st
+      - name: A wrong expected value must make the ST tests fail
+        run: |
+          if strucpp plc/heartbeat/heartbeat_fb.st --test plc/heartbeat/selfcheck_must_fail.st; then
+            echo "ECHEC: the falsified ST test passed, the runner checks nothing"; exit 1
+          fi
+          echo "OK: the falsified ST expectation is caught"
