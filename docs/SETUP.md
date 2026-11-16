@@ -1,45 +1,97 @@
-# Bench setup (J0)
+# Bench setup
 
-How the bench is wired and how OpenPLC Runtime v4 gets onto the Pi. Every
-step here was written to be replayed from scratch on a fresh SD card.
+How the bench is built and how OpenPLC Runtime v4 gets onto the Pi. Every
+step is written so it can be replayed from scratch.
 
-## 1. Hardware and network
+## 1. A dedicated system for the Pi
 
+The Pi 5 is shared with other projects that run on their own SD card. This
+project never touches that card: it runs on its own medium (a USB key or a
+spare microSD) holding a fresh **Raspberry Pi OS Lite (64-bit)**.
+
+Why Raspberry Pi OS and not whatever the Pi already runs: the measurements
+have to be reproducible and comparable with what other Pi 5 users get. A
+rolling distribution changes packages under my feet, and the PREEMPT_RT
+kernel at J6 is built from the Raspberry Pi kernel tree, which is the
+documented path on Raspberry Pi OS.
+
+### Flash it (on the PC, Raspberry Pi Imager)
+
+1. Device: Raspberry Pi 5. OS: Raspberry Pi OS (other) → **Raspberry Pi OS Lite (64-bit)**.
+2. Storage: the USB key or spare microSD (it will be erased).
+3. OS customisation:
+   - hostname `softplc-pi`
+   - a user name and password of your choice
+   - Wi-Fi: SSID and password of the home network, country `FR`
+   - Services: enable SSH (password authentication)
+
+### Boot it
+
+- **USB key:** take the other project's SD card out of the Pi, plug the key
+  into a USB 3 (blue) port, power on. With no SD card present the Pi 5 boots
+  from USB. Putting the SD card back restores the other system untouched.
+- **Spare microSD:** just swap cards.
+
+From the PC: `ssh <user>@softplc-pi.local`. If `.local` does not resolve,
+find the Pi's address in the router page, or with a screen on the Pi:
+`hostname -I`.
+
+Limit noted for later: on a USB key, the disk part of load profile C2
+stresses a USB flash device, slower than an SD card. Every measurement
+stores `pi/collect_system_info.sh` output, which records the boot device.
+
+## 2. Network, in two phases
+
+**Phase A, J0 to J4: Wi-Fi.** The PC and the Pi are on the same home Wi-Fi.
+Fine for everything functional (sorting, faults, alarms, SCADA) and for the
+scan-cycle jitter, which is measured on the Pi alone and does not involve
+the network.
+
+- Not a guest network: those often block traffic between devices.
+- Turn off Wi-Fi power saving on the Pi, it adds latency spikes of tens of
+  milliseconds:
+
+```bash
+bash pi/wifi_low_latency.sh
 ```
-PC (Windows)  192.168.50.1/24  ── direct Ethernet cable ──  Raspberry Pi 5  192.168.50.2/24
-```
 
-- **Direct cable, no switch, no Wi-Fi on the measurement link.** Wi-Fi
-  latency spreads over milliseconds, which would drown the effect I want to
-  measure. The Pi keeps Wi-Fi for internet access during installs only.
-- No gateway on the lab link, so it never carries internet traffic.
+**Phase B, from J5: direct Ethernet cable.** Modbus response time and
+end-to-end latency are only measured on a direct cable, PC `192.168.50.1/24`
+↔ Pi `192.168.50.2/24`, no switch, no gateway. It needs a PC with an RJ45
+port. Every probe report carries a `link` field (`wifi` or `ethernet`), so a
+Wi-Fi figure can never be mistaken for a cable one.
 
-### PC side (Windows)
-
-Settings → Network & internet → Ethernet → IP assignment → Edit → Manual,
-IPv4: address `192.168.50.1`, mask `255.255.255.0`, no gateway, no DNS.
-
-### Pi side (Raspberry Pi OS, NetworkManager)
+Pi side, when the cable is there:
 
 ```bash
 sudo nmcli con add type ethernet ifname eth0 con-name softplc-lab \
      ipv4.method manual ipv4.addresses 192.168.50.2/24 ipv6.method disabled
 sudo nmcli con up softplc-lab
-ping -c 3 192.168.50.1
 ```
 
-To remove it later: `sudo nmcli con delete softplc-lab`.
+## 3. Copy the repository to the Pi
 
-## 2. Back up the SD card first
+The GitHub repository is private, so instead of setting up credentials on
+the Pi, the PC sends an archive of the exact committed state over SSH:
 
-This Pi is shared with other projects. Before installing anything, take a
-full image of the card (power off, card into the PC, "Read" with Win32 Disk
-Imager or an equivalent tool). The installer below also stores a text
-snapshot of the system state before and after, in `results/j0/`.
+```bash
+git archive --format=tar.gz -o softplc.tar.gz HEAD
+scp softplc.tar.gz <user>@softplc-pi.local:~
+ssh <user>@softplc-pi.local "mkdir -p ~/softplc-lab && tar -xzf ~/softplc.tar.gz -C ~/softplc-lab"
+```
 
-## 3. Install OpenPLC Runtime v4 (pinned)
+`git archive` stores the commit id in the archive (`git get-tar-commit-id < softplc.tar.gz`),
+so it is always known which version ran on the Pi.
 
-Copy this repository to the Pi (git clone, or a USB key), then:
+Results come back the same way:
+
+```bash
+scp -r <user>@softplc-pi.local:~/softplc-lab/results/j0 results/
+```
+
+## 4. Install OpenPLC Runtime v4 (pinned)
+
+On the Pi, in `~/softplc-lab`:
 
 ```bash
 bash pi/install_openplc_runtime.sh
@@ -47,7 +99,9 @@ bash pi/install_openplc_runtime.sh
 
 What it does, in order:
 
-1. checks it runs on 64-bit ARM, as a normal user;
+1. checks it runs on 64-bit ARM, as a normal user, on Raspberry Pi OS
+   (it refuses to run on another distribution, to protect the other
+   projects' system if the wrong medium was booted);
 2. saves `results/j0/pi_system_before_install.txt` (kernel, governor, clocks...);
 3. clones `Autonomy-Logic/openplc-runtime` and checks out **v4.3.2**, then
    refuses to continue if the tag does not resolve to commit `9fb5e1a`;
@@ -58,7 +112,7 @@ What it does, in order:
 
 ```bash
 bash pi/plc_on.sh     # start the runtime for a session
-bash pi/plc_off.sh    # stop it before benchmarking anything else on this Pi
+bash pi/plc_off.sh    # stop it
 ```
 
 Why v4 and not v3: OpenPLC v3 was archived in April 2026 with an end-of-life
@@ -70,7 +124,7 @@ Why a source build and not the Docker one-liner: the scan-cycle
 instrumentation planned for J5 patches the C core, so I need a tree I can
 rebuild.
 
-## 4. Load the J0 program
+## 5. Load the J0 program
 
 The v4 runtime has no web page: programs are compiled and uploaded by
 OpenPLC Editor v4 on the PC.
@@ -84,12 +138,12 @@ OpenPLC Editor v4 on the PC.
    `plugins.conf`. If the server does not answer on port 502 after upload,
    check `plugins.conf` in the runtime directory on the Pi and the runtime log
    (`sudo journalctl -u openplc-runtime -f`).
-4. Connect the editor to `192.168.50.2`, upload, start the PLC.
+4. Connect the editor to the Pi, upload, start the PLC.
 
-## 5. Check it from the PC
+## 6. Check it from the PC
 
 ```bash
-python -m softplc_lab.modbus_probe 192.168.50.2 --out results/j0/probe_report.json
+python -m softplc_lab.modbus_probe softplc-pi.local --link wifi --out results/j0/probe_report_wifi.json
 ```
 
 Pass criteria for J0:
@@ -98,4 +152,4 @@ Pass criteria for J0:
 |---|---|
 | heartbeat | counter moves; estimated period close to 10 ms |
 | echo | `NOT(x)` returned for 0x0000, 0x1234, 0xA5A5, 0xFFFF |
-| RTT sample | recorded (first look only: it includes Windows and Python jitter) |
+| RTT sample | recorded and labelled `wifi`; a first look only, not a result |

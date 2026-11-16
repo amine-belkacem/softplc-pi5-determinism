@@ -219,11 +219,27 @@ def test_stopped_program_is_reported():
 
 def test_full_probe_report():
     with FakeHeartbeatPlc() as plc:
-        report = run_probe("127.0.0.1", plc.port, heartbeat_window_s=0.5, rtt_samples=50)
+        report = run_probe("127.0.0.1", plc.port, heartbeat_window_s=0.5, rtt_samples=50,
+                           link="loopback")
     check("nombre d'echantillons RTT", report.rtt.samples, 50)
+    check("type de lien", report.link, "loopback")
     assert 0 < report.rtt.min_us <= report.rtt.median_us <= report.rtt.max_us, (
         f"ECHEC ordre min<=mediane<=max: {report.rtt}"
     )
+
+
+def test_unknown_link_type_is_refused():
+    # checked before any connection, so no server is needed
+    with pytest.raises(ValueError, match="link must be one of"):
+        run_probe("127.0.0.1", 1, heartbeat_window_s=0.1, rtt_samples=0, link="wi-fi")
+
+
+def test_cli_requires_the_link_type(capsys):
+    from softplc_lab.modbus_probe import main
+    with pytest.raises(SystemExit) as exc:
+        main(["127.0.0.1"])
+    check("code de sortie argparse", exc.value.code, 2)
+    assert "--link" in capsys.readouterr().err, "ECHEC le message d'erreur doit citer --link"
 
 
 def test_unreachable_server_is_a_clear_error():

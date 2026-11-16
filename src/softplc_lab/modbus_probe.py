@@ -46,6 +46,9 @@ DEFAULT_HEARTBEAT_WINDOW_S = 5.0
 DEFAULT_ECHO_TIMEOUT_S = 1.0
 DEFAULT_RTT_SAMPLES = 1000
 ECHO_TEST_VALUES = (0x0000, 0x1234, 0xA5A5, 0xFFFF)
+# Wi-Fi is used for functional work only; latency results need the cable.
+# Labelling every report makes it impossible to mix the two up later.
+LINK_TYPES = ("ethernet", "wifi", "loopback", "unknown")
 
 
 class ProbeError(RuntimeError):
@@ -74,6 +77,7 @@ class RttResult:
 class ProbeReport:
     host: str
     port: int
+    link: str
     started_at_utc: str
     client_platform: str
     heartbeat: HeartbeatResult
@@ -198,7 +202,9 @@ class PlcProbe:
 
 
 def run_probe(host: str, port: int, *, heartbeat_window_s: float, rtt_samples: int,
-              timeout_s: float = DEFAULT_TIMEOUT_S) -> ProbeReport:
+              link: str = "unknown", timeout_s: float = DEFAULT_TIMEOUT_S) -> ProbeReport:
+    if link not in LINK_TYPES:
+        raise ValueError(f"link must be one of {LINK_TYPES}, got {link!r}")
     client = ModbusTcpClient(host, port=port, timeout=timeout_s, retries=0)
     if not client.connect():
         raise ProbeError(f"cannot connect to Modbus server {host}:{port}")
@@ -212,6 +218,7 @@ def run_probe(host: str, port: int, *, heartbeat_window_s: float, rtt_samples: i
         return ProbeReport(
             host=host,
             port=port,
+            link=link,
             started_at_utc=started,
             client_platform=f"{platform.system()} {platform.release()} / Python {platform.python_version()}",
             heartbeat=heartbeat,
@@ -226,6 +233,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="J0 bring-up probe for the OpenPLC heartbeat program.")
     parser.add_argument("host", help="IP address of the Pi running OpenPLC Runtime v4")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--link", choices=LINK_TYPES, required=True,
+                        help="physical link between PC and Pi, stored in the report")
     parser.add_argument("--window", type=float, default=DEFAULT_HEARTBEAT_WINDOW_S,
                         help="heartbeat observation window in seconds")
     parser.add_argument("--rtt-samples", type=int, default=DEFAULT_RTT_SAMPLES,
@@ -235,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         report = run_probe(args.host, args.port, heartbeat_window_s=args.window,
-                           rtt_samples=args.rtt_samples)
+                           rtt_samples=args.rtt_samples, link=args.link)
     except (ProbeError, ValueError) as exc:
         print(f"ECHEC: {exc}", file=sys.stderr)
         return 1
@@ -246,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"echo      : OK for {', '.join(f'0x{v:04X}' for v in report.echo_values_checked)}")
     if report.rtt:
         r = report.rtt
-        print(f"RTT (PC)  : n={r.samples} min={r.min_us:.0f} median={r.median_us:.0f} "
+        print(f"RTT (PC, {report.link}) : n={r.samples} min={r.min_us:.0f} median={r.median_us:.0f} "
               f"mean={r.mean_us:.0f} sd={r.stdev_us:.0f} p99={r.p99_us:.0f} max={r.max_us:.0f} us")
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

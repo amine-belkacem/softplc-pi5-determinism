@@ -26,6 +26,14 @@ model="$(tr -d '\0' < /proc/device-tree/model 2>/dev/null || echo unknown)"
 [[ "$model" == *"Raspberry Pi 5"* ]] || echo "WARNING: this is not a Raspberry Pi 5 ($model). Continuing."
 [[ $EUID -ne 0 ]] || die "run as the normal user, the script calls sudo where needed"
 
+# This project runs on its own Raspberry Pi OS medium. If another system was
+# booted by mistake (the one the other projects use), stop before installing
+# packages and a boot service into it.
+if [[ ! -f /etc/rpi-issue ]] && [[ "${ALLOW_OTHER_OS:-0}" != "1" ]]; then
+    os="$(. /etc/os-release && echo "${PRETTY_NAME:-unknown}")"
+    die "this is not Raspberry Pi OS (${os}). Boot the dedicated medium, see docs/SETUP.md. Override with ALLOW_OTHER_OS=1."
+fi
+
 mkdir -p "$LOG_DIR"
 bash "${LAB_DIR}/pi/collect_system_info.sh" > "${LOG_DIR}/pi_system_before_install.txt"
 echo "System snapshot saved to ${LOG_DIR}/pi_system_before_install.txt"

@@ -9,6 +9,8 @@ section() { printf '\n## %s\n' "$1"; }
 section "date (UTC)";        date -u +%Y-%m-%dT%H:%M:%SZ
 section "model";             tr -d '\0' < /proc/device-tree/model 2>/dev/null; echo
 section "os";                grep -E '^(PRETTY_NAME|VERSION_CODENAME)=' /etc/os-release
+section "raspberry pi os";   head -1 /etc/rpi-issue 2>/dev/null || echo "no /etc/rpi-issue (not Raspberry Pi OS)"
+section "boot device";       findmnt -n -o SOURCE / 2>/dev/null; lsblk -d -n -o NAME,TRAN,MODEL,SIZE 2>/dev/null
 section "kernel";            uname -a
 section "preemption model";  { uname -v | grep -oE 'PREEMPT[_A-Z]*' || echo "not shown in uname -v"; } | head -1
 section "kernel cmdline";    cat /proc/cmdline
