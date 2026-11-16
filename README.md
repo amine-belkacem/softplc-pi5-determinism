@@ -22,6 +22,7 @@ until it comes from a measurement that can be replayed with the scripts here.
 | Path | Content |
 |---|---|
 | `src/softplc_lab/` | Python tooling (J0: Modbus bring-up probe) |
+| `src/softplc_lab/plant/` | Physics of the bottling line, vectorised over N lines (also used by [plc-drift-twin](https://github.com/amine-belkacem/plc-drift-twin)) |
 | `plc/` | IEC 61131-3 Structured Text programs and their ST unit tests |
 | `pi/` | Scripts that run on the Raspberry Pi |
 | `docs/SETUP.md` | Bench wiring and installation, step by step |

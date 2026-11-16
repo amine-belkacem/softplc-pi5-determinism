@@ -1,0 +1,459 @@
+"""Vectorised bottling line: N independent lines advanced together, one PLC scan per step.
+
+Each step does two things, in this order, for every line at once:
+
+1. physics over one scan period with the actuator outputs of the previous
+   scan (conveyor, cylinder, valve, level, sensors);
+2. one scan of the PLC program: read the sensors, move the sequence on,
+   accumulate the per-cycle features.
+
+The PLC part (``_plc_scan``) is the Python reference of the Structured Text
+function block FB_CycleFeatures. The two must compute the same features, and
+a test will compare them once the ST version exists.
+
+Linear first-order parts (conveyor motor, cylinder, valve, sensor lag) are
+integrated with their exact zero-order-hold solution, not with Euler. The
+cylinder time constant m / b is about 2 ms, five times shorter than the
+10 ms scan, and Euler would simply blow up there.
+
+The plant only exposes what the PLC sees through ``f*`` columns. The
+``true_*`` columns and the parameter columns are ground truth for the
+evaluation and must never be fed to a detector.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+import numpy as np
+
+from . import rng
+from .drift import DriftKind, LineSpec, health_fraction
+from .params import LineParams
+
+
+class Phase:
+    TRANSFER_IN = 0
+    CLAMP = 1
+    FILL = 2
+    SETTLE = 3
+    UNCLAMP = 4
+    TRANSFER_OUT = 5
+    CHECK = 6
+
+
+FEATURE_COLUMNS = (
+    "f1_transfer_s",  # entry to filling-station sensor, PLC-measured
+    "f2_stroke_s",  # clamp command to extended switch, PLC-measured
+    "f3_fill_s",  # valve open to level set point, PLC-measured
+    "f4_slope_m_s",  # least-squares slope of the level during filling
+    "f5_sensor_gap_m",  # filling sensor mean (settled) minus check sensor mean
+    "f6_level_std_m",  # filling sensor standard deviation while settled
+)
+
+TRUTH_COLUMNS = (
+    "true_transfer_s",
+    "true_stroke_s",
+    "true_fill_s",
+    "cylinder_mult",
+    "conveyor_mult",
+    "valve_mult",
+    "sensor_offset_m",
+    "sensor_sigma_m",
+    "pressure_pa",
+    "setpoint_m",
+    "cycles_since_restart",
+    "cycle_start_s",
+    "cycle_duration_s",
+    "timeout",
+)
+
+COLUMNS = FEATURE_COLUMNS + TRUTH_COLUMNS
+
+
+@dataclass(frozen=True)
+class BatchResult:
+    """Per-cycle records, shape (n_lines, max cycles), NaN after each line's end."""
+
+    specs: tuple[LineSpec, ...]
+    columns: dict[str, np.ndarray]
+
+    def line(self, i: int) -> dict[str, np.ndarray]:
+        n = self.specs[i].n_cycles
+        return {name: values[i, :n] for name, values in self.columns.items()}
+
+
+def _crossing_fraction(prev: np.ndarray, new: np.ndarray, threshold: float | np.ndarray):
+    """Where a signal crossed a threshold inside the last step, in [0, 1]."""
+    span = new - prev
+    with np.errstate(divide="ignore", invalid="ignore"):
+        frac = np.where(span != 0.0, (threshold - prev) / span, 1.0)
+    return np.clip(frac, 0.0, 1.0)
+
+
+class _BatchLine:
+    def __init__(self, specs: Sequence[LineSpec], params: LineParams) -> None:
+        self.p = params
+        self.specs = tuple(specs)
+        n = len(self.specs)
+        self.n = n
+
+        self.seed = np.array([s.seed for s in self.specs], dtype=np.uint64)
+        self.target = np.array([s.n_cycles for s in self.specs], dtype=np.int64)
+        self.kind = np.array([int(s.kind) for s in self.specs], dtype=np.int64)
+        self.onset = np.array([s.onset for s in self.specs], dtype=np.int64)
+        self.life = np.array([s.life for s in self.specs], dtype=np.int64)
+        self.shape = np.array([int(s.shape) for s in self.specs], dtype=np.int64)
+        self.severity = np.array([s.severity for s in self.specs], dtype=np.float64)
+
+        max_cycles = int(self.target.max()) if n else 0
+        self.out = {c: np.full((n, max_cycles), np.nan, dtype=np.float32) for c in COLUMNS}
+
+        z = np.zeros(n)
+        zi = np.zeros(n, dtype=np.int64)
+        # Sequence state
+        self.phase = zi.copy()
+        self.scan = zi.copy()  # scans spent in the current phase
+        self.step_in_cycle = zi.copy()
+        self.cycle = zi.copy()
+        self.done = self.target == 0
+        self.op_time = z.copy()
+        self.cycle_start = z.copy()
+        # Physics state
+        self.conv_v = z.copy()
+        self.pos = z.copy()
+        self.cyl_x = z.copy()
+        self.cyl_v = z.copy()
+        self.since_cmd = np.full(n, 1e9)  # long ago: cylinder at rest, retracted
+        self.valve = z.copy()
+        self.level = z.copy()
+        self.level_f = z.copy()
+        self.y1_clean_prev = z.copy()
+        # Per-cycle draws and drifted parameters
+        self.cyl_mult = np.ones(n)
+        self.conv_mult = np.ones(n)
+        self.valve_mult = np.ones(n)
+        self.offset1 = z.copy()
+        self.sigma1 = np.full(n, params.fill.sensor_sigma_m)
+        self.pressure_dev = z.copy()
+        self.pressure = np.full(n, params.nuisances.pressure_pa)
+        self.recipe = zi.copy()
+        self.since_restart = zi.copy()
+        self.warmup = np.ones(n)
+        self.slip_in = np.ones(n)
+        self.slip_out = np.ones(n)
+        self.coulomb = np.ones(n)
+        self.dead_time = np.full(n, params.cylinder.dead_time_s)
+        # Feature accumulators
+        self._reset_accumulators(np.ones(n, dtype=bool))
+
+        self._start_cycle(~self.done)
+
+    # -- cycle boundaries ----------------------------------------------------
+
+    def _reset_accumulators(self, m: np.ndarray) -> None:
+        for name in ("f1", "f2", "f3", "f4", "true_transfer", "true_stroke", "true_fill"):
+            arr = getattr(self, name, None)
+            if arr is None:
+                arr = np.full(self.n, np.nan)
+                setattr(self, name, arr)
+            arr[m] = np.nan
+        for name in ("sl_n", "sl_t", "sl_y", "sl_tt", "sl_ty", "st_n", "st_s", "st_ss"):
+            arr = getattr(self, name, None)
+            if arr is None:
+                arr = np.zeros(self.n)
+                setattr(self, name, arr)
+            arr[m] = 0.0
+        for name in ("ck_n", "ck_s"):
+            arr = getattr(self, name, None)
+            if arr is None:
+                arr = np.zeros(self.n)
+                setattr(self, name, arr)
+            arr[m] = 0.0
+        tmo = getattr(self, "timed_out", None)
+        if tmo is None:
+            self.timed_out = np.zeros(self.n, dtype=bool)
+        else:
+            tmo[m] = False
+
+    def _start_cycle(self, m: np.ndarray) -> None:
+        if not m.any():
+            return
+        p = self.p
+        nz = p.nuisances
+        idx = np.nonzero(m)[0]
+        c = self.cycle[idx]
+        seed = self.seed[idx]
+        kind = self.kind[idx]
+
+        f = health_fraction(c, self.onset[idx], self.life[idx], self.shape[idx])
+        sev = self.severity[idx]
+        self.cyl_mult[idx] = np.where(kind == DriftKind.CYLINDER_WEAR, 1.0 + (sev - 1.0) * f, 1.0)
+        self.conv_mult[idx] = np.where(
+            kind == DriftKind.CONVEYOR_FRICTION, 1.0 + (sev - 1.0) * f, 1.0
+        )
+        self.valve_mult[idx] = np.where(kind == DriftKind.VALVE_FLOW, 1.0 + (sev - 1.0) * f, 1.0)
+        fouling = kind == DriftKind.SENSOR_FOULING
+        self.offset1[idx] = np.where(fouling, sev * f, 0.0)
+        self.sigma1[idx] = p.fill.sensor_sigma_m * np.where(
+            fouling, 1.0 + nz.sensor_fouling_noise_gain * f, 1.0
+        )
+
+        if p.noisy:
+            phi = math.exp(-1.0 / nz.pressure_tau_cycles)
+            eps = rng.normal(seed, c, 0, rng.Stream.PRESSURE)
+            sig = nz.pressure_rel_sigma
+            dev = np.where(
+                c == 0, sig * eps, phi * self.pressure_dev[idx] + math.sqrt(1 - phi**2) * sig * eps
+            )
+            self.pressure_dev[idx] = dev
+
+            u_recipe = rng.uniform(seed, c, 0, rng.Stream.RECIPE)
+            toggle = (c > 0) & (u_recipe < nz.recipe_change_prob)
+            n_recipes = len(p.fill.recipes_m)
+            self.recipe[idx] = np.where(c == 0, 0, (self.recipe[idx] + toggle) % n_recipes)
+
+            u_stop = rng.uniform(seed, c, 0, rng.Stream.STOP)
+            restart = (c == 0) | (u_stop < nz.stop_prob)
+            self.since_restart[idx] = np.where(restart, 0, self.since_restart[idx] + 1)
+            self.warmup[idx] = 1.0 + nz.warmup_amplitude * np.exp(
+                -self.since_restart[idx] / nz.warmup_tau_cycles
+            )
+
+            cv = p.conveyor
+            self.slip_in[idx] = 1.0 + cv.slip_sigma * rng.normal(seed, c, 0, rng.Stream.SLIP_IN)
+            self.slip_out[idx] = 1.0 + cv.slip_sigma * rng.normal(seed, c, 0, rng.Stream.SLIP_OUT)
+            cy = p.cylinder
+            self.coulomb[idx] = 1.0 + cy.coulomb_sigma * rng.normal(seed, c, 0, rng.Stream.COULOMB)
+            u_dead = rng.uniform(seed, c, 0, rng.Stream.DEAD_TIME)
+            self.dead_time[idx] = cy.dead_time_s + cy.dead_time_half_range_s * (2.0 * u_dead - 1.0)
+        else:
+            self.since_restart[idx] = np.where(c == 0, 0, self.since_restart[idx] + 1)
+        self.pressure[idx] = nz.pressure_pa * (1.0 + self.pressure_dev[idx])
+
+        # A new, empty bottle arrives at the entry.
+        self.phase[idx] = Phase.TRANSFER_IN
+        self.scan[idx] = 0
+        self.step_in_cycle[idx] = 0
+        self.pos[idx] = 0.0
+        self.level[idx] = 0.0
+        self.level_f[idx] = 0.0
+        self.y1_clean_prev[idx] = self.offset1[idx]
+        self.cycle_start[idx] = self.op_time[idx]
+        self._reset_accumulators(m)
+
+    def _finish_cycle(self, m: np.ndarray) -> None:
+        if not m.any():
+            return
+        idx = np.nonzero(m)[0]
+        c = self.cycle[idx]
+        sp = np.asarray(self.p.fill.recipes_m)[self.recipe[idx]]
+
+        with np.errstate(invalid="ignore", divide="ignore"):
+            st_n = self.st_n[idx]
+            mean1_dev = self.st_s[idx] / st_n
+            var1 = (self.st_ss[idx] - st_n * mean1_dev**2) / (st_n - 1.0)
+            mean2 = self.ck_s[idx] / self.ck_n[idx]
+        f5 = (mean1_dev + sp) - mean2
+        f6 = np.sqrt(np.maximum(var1, 0.0))
+
+        values = {
+            "f1_transfer_s": self.f1[idx],
+            "f2_stroke_s": self.f2[idx],
+            "f3_fill_s": self.f3[idx],
+            "f4_slope_m_s": self.f4[idx],
+            "f5_sensor_gap_m": f5,
+            "f6_level_std_m": f6,
+            "true_transfer_s": self.true_transfer[idx],
+            "true_stroke_s": self.true_stroke[idx],
+            "true_fill_s": self.true_fill[idx],
+            "cylinder_mult": self.cyl_mult[idx],
+            "conveyor_mult": self.conv_mult[idx],
+            "valve_mult": self.valve_mult[idx],
+            "sensor_offset_m": self.offset1[idx],
+            "sensor_sigma_m": self.sigma1[idx],
+            "pressure_pa": self.pressure[idx],
+            "setpoint_m": sp,
+            "cycles_since_restart": self.since_restart[idx],
+            "cycle_start_s": self.cycle_start[idx],
+            "cycle_duration_s": self.op_time[idx] - self.cycle_start[idx],
+            "timeout": self.timed_out[idx],
+        }
+        for name, v in values.items():
+            self.out[name][idx, c] = v
+
+        self.cycle[idx] += 1
+        finished = np.zeros(self.n, dtype=bool)
+        finished[idx] = self.cycle[idx] >= self.target[idx]
+        self.done |= finished
+        self._start_cycle(m & ~finished)
+
+    # -- one scan ------------------------------------------------------------
+
+    def step(self) -> None:
+        p = self.p
+        dt = p.plc.scan_s
+        act = ~self.done
+        ph = self.phase
+
+        # 1. Physics over one scan, with the outputs set by the previous scan.
+        cv = p.conveyor
+        conv_on = act & ((ph == Phase.TRANSFER_IN) | (ph == Phase.TRANSFER_OUT))
+        slip = np.where(ph == Phase.TRANSFER_IN, self.slip_in, self.slip_out)
+        v_target = cv.free_speed_m_s * (1.0 - cv.load_ratio * self.conv_mult) * slip
+        v_ss = np.where(conv_on, np.maximum(v_target, 0.0), 0.0)
+        a = math.exp(-dt / cv.motor_tau_s)
+        pos_prev = self.pos.copy()
+        self.pos += v_ss * dt + (self.conv_v - v_ss) * cv.motor_tau_s * (1.0 - a)
+        self.conv_v = v_ss + (self.conv_v - v_ss) * a
+
+        cy = p.cylinder
+        extend = (ph == Phase.CLAMP) | (ph == Phase.FILL) | (ph == Phase.SETTLE)
+        direction = np.where(extend, 1.0, -1.0)
+        active = np.clip(self.since_cmd + dt - self.dead_time, 0.0, dt)
+        self.since_cmd += dt
+        area = cy.piston_area_m2 * np.where(extend, 1.0, cy.rod_side_ratio)
+        dry = cy.coulomb_n * self.coulomb * (1.0 + 0.5 * (self.cyl_mult - 1.0))
+        force = np.maximum(area * self.pressure - dry, 0.0)
+        in_cushion = np.where(
+            extend, self.cyl_x >= cy.stroke_m - cy.cushion_m, self.cyl_x <= cy.cushion_m
+        )
+        damping = (
+            cy.viscous_n_s_m
+            * self.cyl_mult
+            * self.warmup
+            * np.where(in_cushion, cy.cushion_factor, 1.0)
+        )
+        v_cyl_ss = direction * force / damping
+        k = damping / cy.mass_kg
+        ac = np.exp(-active * k)
+        x_prev = self.cyl_x.copy()
+        self.cyl_x += v_cyl_ss * active + (self.cyl_v - v_cyl_ss) * (1.0 - ac) / k
+        self.cyl_v = v_cyl_ss + (self.cyl_v - v_cyl_ss) * ac
+        at_end = (self.cyl_x >= cy.stroke_m) | (self.cyl_x <= 0.0)
+        self.cyl_x = np.clip(self.cyl_x, 0.0, cy.stroke_m)
+        self.cyl_v = np.where(at_end, 0.0, self.cyl_v)
+
+        fl = p.fill
+        cmd = np.where(act & (ph == Phase.FILL), 1.0, 0.0)
+        av = math.exp(-dt / fl.valve_tau_s)
+        open_integral = cmd * dt + (self.valve - cmd) * fl.valve_tau_s * (1.0 - av)
+        self.valve = cmd + (self.valve - cmd) * av
+        rate = fl.level_rate_m_s * self.valve_mult * np.sqrt(self.pressure / p.nuisances.pressure_pa)
+        self.level += rate * open_integral
+        self.level_f = self.level + (self.level_f - self.level) * math.exp(-dt / fl.sensor_tau_s)
+
+        y1_clean = self.level_f + self.offset1
+        if p.noisy:
+            sic = self.step_in_cycle
+            y1 = y1_clean + self.sigma1 * rng.normal(self.seed, self.cycle, sic, rng.Stream.Y1_NOISE)
+            y2 = (
+                self.level
+                + fl.check_offset_m
+                + fl.check_sigma_m * rng.normal(self.seed, self.cycle, sic, rng.Stream.Y2_NOISE)
+            )
+        else:
+            y1 = y1_clean
+            y2 = self.level + fl.check_offset_m
+
+        self.step_in_cycle += act
+        self.scan += act
+        self.op_time += np.where(act, dt, 0.0)
+
+        # 2. One PLC scan.
+        self._plc_scan(act, ph.copy(), pos_prev, x_prev, y1, y1_clean, y2)
+        # A line that just started a new bottle keeps the reset value.
+        self.y1_clean_prev = np.where(self.step_in_cycle == 0, self.offset1, y1_clean)
+
+    def _plc_scan(self, act, ph, pos_prev, x_prev, y1, y1_clean, y2) -> None:
+        p = self.p
+        dt = p.plc.scan_s
+        pl = p.plc
+        timeout = self.scan >= pl.phase_timeout_scans
+        sp = np.asarray(p.fill.recipes_m)[self.recipe]
+        t_scan = self.scan * dt
+
+        # Transfer in: wait for the presence sensor at the filling station.
+        m = act & (ph == Phase.TRANSFER_IN)
+        hit = m & (self.pos >= p.conveyor.distance_in_m)
+        frac = _crossing_fraction(pos_prev, self.pos, p.conveyor.distance_in_m)
+        self.f1 = np.where(hit, t_scan, self.f1)
+        self.true_transfer = np.where(hit, (self.scan - 1 + frac) * dt, self.true_transfer)
+        self._leave(m & (hit | timeout), m & timeout & ~hit, Phase.CLAMP, reset_cmd=True)
+
+        # Clamp: wait for the extended end-of-stroke switch.
+        m = act & (ph == Phase.CLAMP)
+        hit = m & (self.cyl_x >= p.cylinder.switch_extended_m)
+        frac = _crossing_fraction(x_prev, self.cyl_x, p.cylinder.switch_extended_m)
+        self.f2 = np.where(hit, t_scan, self.f2)
+        self.true_stroke = np.where(hit, (self.scan - 1 + frac) * dt, self.true_stroke)
+        self._leave(m & (hit | timeout), m & timeout & ~hit, Phase.FILL)
+
+        # Fill: least-squares sums of the level, close at the set point.
+        m = act & (ph == Phase.FILL)
+        sample = m & (self.scan > pl.slope_skip_scans)
+        w = sample.astype(np.float64)
+        self.sl_n += w
+        self.sl_t += w * t_scan
+        self.sl_y += w * y1
+        self.sl_tt += w * t_scan * t_scan
+        self.sl_ty += w * t_scan * y1
+        crossed_clean = m & np.isnan(self.true_fill) & (y1_clean >= sp)
+        frac = _crossing_fraction(self.y1_clean_prev, y1_clean, sp)
+        self.true_fill = np.where(crossed_clean, (self.scan - 1 + frac) * dt, self.true_fill)
+        hit = m & (y1 >= sp)
+        self.f3 = np.where(hit, t_scan, self.f3)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            den = self.sl_n * self.sl_tt - self.sl_t**2
+            slope = (self.sl_n * self.sl_ty - self.sl_t * self.sl_y) / den
+        leaving = m & (hit | timeout)
+        self.f4 = np.where(leaving & (self.sl_n >= 5), slope, self.f4)
+        self._leave(leaving, m & timeout & ~hit, Phase.SETTLE)
+
+        # Settle: level statistics on the second half, relative to the set point.
+        m = act & (ph == Phase.SETTLE)
+        sample = (m & (self.scan > pl.settle_sample_from)).astype(np.float64)
+        dev = y1 - sp
+        self.st_n += sample
+        self.st_s += sample * dev
+        self.st_ss += sample * dev * dev
+        self._leave(m & (self.scan >= pl.settle_scans), None, Phase.UNCLAMP, reset_cmd=True)
+
+        # Unclamp: wait for the retracted switch before moving the bottle.
+        m = act & (ph == Phase.UNCLAMP)
+        hit = m & (self.cyl_x <= p.cylinder.switch_retracted_m)
+        self._leave(m & (hit | timeout), m & timeout & ~hit, Phase.TRANSFER_OUT)
+
+        # Transfer out: wait for the check-station sensor.
+        m = act & (ph == Phase.TRANSFER_OUT)
+        hit = m & (self.pos >= p.conveyor.distance_in_m + p.conveyor.distance_out_m)
+        self._leave(m & (hit | timeout), m & timeout & ~hit, Phase.CHECK)
+
+        # Check: average the independent level sensor, then close the cycle.
+        m = act & (ph == Phase.CHECK)
+        w = m.astype(np.float64)
+        self.ck_n += w
+        self.ck_s += w * y2
+        self._finish_cycle(m & (self.scan >= pl.check_scans))
+
+    def _leave(self, m, timed_out, next_phase: int, reset_cmd: bool = False) -> None:
+        if timed_out is not None:
+            self.timed_out |= timed_out
+        self.phase = np.where(m, next_phase, self.phase)
+        self.scan = np.where(m, 0, self.scan)
+        if reset_cmd:
+            self.since_cmd = np.where(m, 0.0, self.since_cmd)
+
+    def run(self) -> BatchResult:
+        while not self.done.all():
+            self.step()
+        return BatchResult(specs=self.specs, columns=self.out)
+
+
+def simulate(specs: Sequence[LineSpec], params: LineParams | None = None) -> BatchResult:
+    """Run every line until it has produced its ``n_cycles`` cycles."""
+    if not specs:
+        raise ValueError("at least one line is needed")
+    return _BatchLine(specs, params or LineParams()).run()

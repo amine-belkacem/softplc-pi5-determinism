@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,10 +7,10 @@ name = "softplc-lab"
 version = "0.0.0"
 description = "Virtual bottling line driven by OpenPLC on a Raspberry Pi 5, and a measurement of its scan-cycle determinism."
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
 # Same pymodbus as the OpenPLC Runtime v4.3.2 plugins, so both ends speak the
 # same library version. 3.12+ is mid-way through a datastore rewrite.
-dependencies = ["pymodbus==3.11.2"]
+dependencies = ["pymodbus==3.11.2", "numpy>=2.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
