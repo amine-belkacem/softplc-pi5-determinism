@@ -26,6 +26,7 @@ until it comes from a measurement that can be replayed with the scripts here.
 | `plc/` | IEC 61131-3 Structured Text programs and their ST unit tests |
 | `pi/` | Scripts that run on the Raspberry Pi |
 | `docs/SETUP.md` | Bench wiring and installation, step by step |
+| `docs/PROCESS.md` | What the simulator models, and its amendments (buffer tank with a PI level loop) |
 | `results/` | Raw measurement outputs, one folder per milestone |
 
 ## Running the tests

@@ -29,7 +29,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import rng
+from . import rng, tank
 from .drift import DriftKind, LineSpec, health_fraction
 from .params import LineParams
 
@@ -72,6 +72,23 @@ TRUTH_COLUMNS = (
 
 COLUMNS = FEATURE_COLUMNS + TRUTH_COLUMNS
 
+# Only present when LineParams.tank is set. COLUMNS itself never changes, so
+# datasets written without the tank keep their schema.
+TANK_FEATURE_COLUMNS = (
+    "t1_tank_level_m",  # tank level sensor, mean over the cycle, PLC-measured
+    "t2_pump_cmd",  # pump command, mean over the cycle, PLC output
+)
+
+TANK_TRUTH_COLUMNS = (
+    "true_tank_level_m",  # at the end of the cycle
+    "tank_pumped_m3",  # over the cycle
+    "tank_drawn_m3",  # into the bottle, over the cycle
+    "tank_overflow_m3",  # spilled over the cycle
+    "tank_dry_s",  # time the tank could not give the whole draw, over the cycle
+)
+
+TANK_COLUMNS = TANK_FEATURE_COLUMNS + TANK_TRUTH_COLUMNS
+
 
 @dataclass(frozen=True)
 class BatchResult:
@@ -109,7 +126,11 @@ class _BatchLine:
         self.severity = np.array([s.severity for s in self.specs], dtype=np.float64)
 
         max_cycles = int(self.target.max()) if n else 0
-        self.out = {c: np.full((n, max_cycles), np.nan, dtype=np.float32) for c in COLUMNS}
+        self.tank = params.tank
+        columns = COLUMNS + (TANK_COLUMNS if self.tank is not None else ())
+        self.out = {c: np.full((n, max_cycles), np.nan, dtype=np.float32) for c in columns}
+        if self.tank is not None:
+            self._init_tank()
 
         z = np.zeros(n)
         zi = np.zeros(n, dtype=np.int64)
@@ -243,6 +264,11 @@ class _BatchLine:
         self.y1_clean_prev[idx] = self.offset1[idx]
         self.cycle_start[idx] = self.op_time[idx]
         self._reset_accumulators(m)
+        if self.tank is not None:
+            # The tank itself carries over from bottle to bottle; only the
+            # per-cycle sums start again.
+            for arr in self._tank_sums:
+                arr[m] = 0.0
 
     def _finish_cycle(self, m: np.ndarray) -> None:
         if not m.any():
@@ -281,6 +307,19 @@ class _BatchLine:
             "cycle_duration_s": self.op_time[idx] - self.cycle_start[idx],
             "timeout": self.timed_out[idx],
         }
+        if self.tank is not None:
+            n_scans = self.tk_n[idx]
+            values.update(
+                {
+                    "t1_tank_level_m": self.tk_y_sum[idx] / n_scans,
+                    "t2_pump_cmd": self.tk_u_sum[idx] / n_scans,
+                    "true_tank_level_m": self.tk_level[idx],
+                    "tank_pumped_m3": self.tk_pumped[idx],
+                    "tank_drawn_m3": self.tk_drawn[idx],
+                    "tank_overflow_m3": self.tk_overflow[idx],
+                    "tank_dry_s": self.tk_dry_s[idx],
+                }
+            )
         for name, v in values.items():
             self.out[name][idx, c] = v
 
@@ -342,7 +381,10 @@ class _BatchLine:
         open_integral = cmd * dt + (self.valve - cmd) * fl.valve_tau_s * (1.0 - av)
         self.valve = cmd + (self.valve - cmd) * av
         rate = fl.level_rate_m_s * self.valve_mult * np.sqrt(self.pressure / p.nuisances.pressure_pa)
-        self.level += rate * open_integral
+        rise = rate * open_integral
+        if self.tank is not None:
+            rise = self._tank_physics(rise, act, dt)
+        self.level += rise
         self.level_f = self.level + (self.level_f - self.level) * math.exp(-dt / fl.sensor_tau_s)
 
         y1_clean = self.level_f + self.offset1
@@ -362,7 +404,10 @@ class _BatchLine:
         self.scan += act
         self.op_time += np.where(act, dt, 0.0)
 
-        # 2. One PLC scan.
+        # 2. One PLC scan. The level loop runs first so that the scan that
+        # closes a cycle is counted in that cycle's tank sums.
+        if self.tank is not None:
+            self._tank_plc_scan(act, dt)
         self._plc_scan(act, ph.copy(), pos_prev, x_prev, y1, y1_clean, y2)
         # A line that just started a new bottle keeps the reset value.
         self.y1_clean_prev = np.where(self.step_in_cycle == 0, self.offset1, y1_clean)
@@ -445,6 +490,69 @@ class _BatchLine:
         self.scan = np.where(m, 0, self.scan)
         if reset_cmd:
             self.since_cmd = np.where(m, 0.0, self.since_cmd)
+
+    # -- buffer tank (only when LineParams.tank is set) ----------------------
+
+    def _init_tank(self) -> None:
+        tp = self.tank
+        n = self.n
+        self.tk_level = np.full(n, tp.initial_level_m)
+        self.tk_level_f = self.tk_level.copy()  # sensor state, starts settled
+        self.tk_speed = np.full(n, tp.initial_cmd)
+        self.tk_cmd = np.full(n, tp.initial_cmd)
+        # u = Kp (e + I / Ti) with e = 0 at start, so I = Ti u0 / Kp.
+        self.tk_integral = np.full(n, tp.ti_s * tp.initial_cmd / tp.kp_per_m)
+        self.tk_scan = np.zeros(n, dtype=np.int64)  # scans since start, for the noise key
+        self.tk_n = np.zeros(n)
+        self.tk_y_sum = np.zeros(n)
+        self.tk_u_sum = np.zeros(n)
+        self.tk_pumped = np.zeros(n)
+        self.tk_drawn = np.zeros(n)
+        self.tk_overflow = np.zeros(n)
+        self.tk_dry_s = np.zeros(n)
+        self._tank_sums = (
+            self.tk_n,
+            self.tk_y_sum,
+            self.tk_u_sum,
+            self.tk_pumped,
+            self.tk_drawn,
+            self.tk_overflow,
+            self.tk_dry_s,
+        )
+
+    def _tank_physics(self, rise: np.ndarray, act: np.ndarray, dt: float) -> np.ndarray:
+        """Draw the bottle's liquid from the tank; returns the rise the tank could supply."""
+        tp = self.tank
+        request = np.where(act, rise * tp.bottle_area_m2, 0.0)
+        level, speed, st = tank.tank_physics(
+            self.tk_level, self.tk_speed, self.tk_cmd, request, tp, dt
+        )
+        self.tk_level = np.where(act, level, self.tk_level)
+        self.tk_speed = np.where(act, speed, self.tk_speed)
+        w = act.astype(np.float64)
+        self.tk_pumped += w * st.pumped_m3
+        self.tk_drawn += w * st.drawn_m3
+        self.tk_overflow += w * st.overflow_m3
+        self.tk_dry_s += w * st.dry * dt
+        return rise * st.delivered_fraction
+
+    def _tank_plc_scan(self, act: np.ndarray, dt: float) -> None:
+        """Read the tank sensor, run the PI (reference of FB_TankPI), set the pump."""
+        tp = self.tank
+        self.tk_level_f = np.where(
+            act, tank.sensor_lag(self.tk_level, self.tk_level_f, tp, dt), self.tk_level_f
+        )
+        y = self.tk_level_f
+        if self.p.noisy:
+            y = y + tp.sensor_sigma_m * rng.normal(self.seed, 0, self.tk_scan, rng.Stream.TANK_NOISE)
+        self.tk_scan += act
+        cmd, integral = tank.pi_scan(y, tp.setpoint_m, self.tk_integral, tp, dt)
+        self.tk_cmd = np.where(act, cmd, self.tk_cmd)
+        self.tk_integral = np.where(act, integral, self.tk_integral)
+        w = act.astype(np.float64)
+        self.tk_n += w
+        self.tk_y_sum += w * y
+        self.tk_u_sum += w * self.tk_cmd
 
     def run(self) -> BatchResult:
         while not self.done.all():

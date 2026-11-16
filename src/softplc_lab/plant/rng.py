@@ -39,6 +39,7 @@ class Stream:
     PRESSURE = 7  # supply pressure innovation
     RECIPE = 8  # recipe change event
     STOP = 9  # line stop / restart event
+    TANK_NOISE = 10  # buffer tank level sensor, every scan
 
 
 def _mix(z: np.ndarray) -> np.ndarray:

@@ -91,12 +91,48 @@ class Nuisances:
 
 
 @dataclass(frozen=True)
+class TankParams:
+    """Buffer tank, its pump and the PLC level loop (see tank.py).
+
+    Sizing, worked out from the line itself: a bottle takes 0.20 m x 3.3e-3 m2
+    = 0.66 L (0.68 L in the simulation: the valve and sensor lags overshoot
+    the set point a little) and a noise-free cycle lasts 5.4 s, so the line
+    draws about 0.13 L/s on average. A 0.4 L/s pump runs at about a third of
+    its speed (0.316 in the noise-free simulation), which leaves room both
+    ways. One bottle lowers the tank by 0.68 L / 70.7 L/m = 9.6 mm.
+
+    PI tuning: the plant seen by the PI is an integrator of gain
+    K = q_max / A = 5.66e-3 m/s per unit of command, plus the pump lag. For a
+    crossover at 0.2 rad/s (time constant of a few seconds, about one bottle),
+    Kp = 0.2 / K = 35 per metre. Ti = 20 s puts the PI corner a factor 4
+    below the crossover. Phase margin, by hand: 180 - 90 (integrator)
+    - 5.7 (pump, atan(0.5 x 0.2)) - 14 (PI, 90 - atan(4)) = 70 degrees.
+    """
+
+    area_m2: float = 0.0707  # 0.30 m diameter
+    height_m: float = 1.0  # overflow above this level
+    initial_level_m: float = 0.50
+    setpoint_m: float = 0.50
+    pump_max_m3_s: float = 4.0e-4  # 0.4 L/s at full speed
+    pump_tau_s: float = 0.5  # first-order speed response of the pump
+    bottle_area_m2: float = 3.3e-3  # 65 mm bottle: level rise in the bottle -> volume
+    sensor_tau_s: float = 0.10  # tank level sensor lag
+    sensor_sigma_m: float = 0.001  # tank level sensor noise per scan
+    kp_per_m: float = 35.0
+    ti_s: float = 20.0
+    initial_cmd: float = 0.0  # pump command at start, the PI integral is set to match
+
+
+@dataclass(frozen=True)
 class LineParams:
     conveyor: ConveyorParams = field(default_factory=ConveyorParams)
     cylinder: CylinderParams = field(default_factory=CylinderParams)
     fill: FillParams = field(default_factory=FillParams)
     plc: PlcTiming = field(default_factory=PlcTiming)
     nuisances: Nuisances = field(default_factory=Nuisances)
+    # None keeps the line exactly as plc-drift-twin generated it before the tank
+    # existed (same columns, same numbers). Pass TankParams() to add the tank.
+    tank: TankParams | None = None
     noisy: bool = True  # False: no noise, no nuisance, mean dead time
 
     def noise_free(self) -> LineParams:
