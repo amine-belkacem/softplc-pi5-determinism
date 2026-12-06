@@ -1,0 +1,210 @@
+# Specification
+
+This is the reference for what the project has to deliver and how I judge it.
+It was fixed before any measurement. Changes after that date are listed as
+amendments at the end, with the reason and the project that asked for them,
+so nobody (me included) can move a target after seeing a result.
+
+Two other projects reuse this plant: `plc-drift-twin` (drift detection) and
+`ics-stealthy-attack-bench` (stealthy sensor attacks). Section 9 lists what
+they depend on, so a change here does not silently break them.
+
+## 1. Question
+
+Can OpenPLC Runtime v4 on a Raspberry Pi 5 hold a 10 ms scan cycle steady
+enough to drive a real line, with the stock kernel and with PREEMPT_RT, idle
+and under load?
+
+The demonstrator is a bottling line simulated on a PC and driven by the PLC
+over Modbus TCP (virtual commissioning).
+
+## 2. The simulated process
+
+```
+ Entry        Filling station             Check          Sorting
+  S1 ──►  [clamp cylinder]  [fill valve]  ──►  check level  ──►  [reject cylinder] ──► S5 good bottles
+          bottle in place   filling level      (independent        S4 bottle at gate   └─► S6 reject bin
+                            sensor              sensor)
+  ════════════════ conveyor M1 (on / off, thermal protection F1) ════════════════
+  buffer tank + variable-speed pump + PI level loop upstream of the fill valve (amendment A1)
+```
+
+| Status | Part |
+|---|---|
+| Done (`plant/`, J1 core) | conveyor, clamp cylinder, fill valve, filling-level and check-level sensors, progressive drifts and normal disturbances, per-bottle features f1-f6 |
+| Done (amendment A1) | buffer tank, pump, PI level loop, features t1-t2 |
+| To do (J1) | sorting station (reject cylinder with end switches, S4-S6), discrete faults below, emergency stop and operator buttons, real-time Modbus server |
+
+Discrete faults, injectable on demand or from a seeded scenario:
+
+| Fault | Expected PLC reaction |
+|---|---|
+| Sensor stuck at 0 or 1 | transition watchdog alarm |
+| Cylinder jammed (end switch never reached) | alarm after the supervision timeout |
+| Valve leak (level rises with the valve closed) | discrepancy alarm |
+| Motor thermal trip | conveyor stop and alarm |
+| Jam at the exit (S5 stays occupied) | line stop and alarm |
+| Under-filled bottle | sent to the reject bin, no alarm (normal sorting) |
+| Loss of communication with the process | fall-back to a safe state |
+
+Operating modes follow a simplified GEMMA: stopped in initial state, automatic
+run, stop at end of cycle, emergency stop, fault then restart after
+acknowledgement.
+
+## 3. Requirements
+
+### Functional
+
+| ID | Requirement | How it is checked |
+|---|---|---|
+| F1 | Fixed 10 ms step; a scenario replays identically from its seed | pytest: same seed, same trace (SHA-256 of the output) |
+| F2 | The PLC program is specified as a Grafcet (IEC 60848) and written in Structured Text (IEC 61131-3) | step/transition correspondence table, reviewed line by line |
+| F3 | 1000 bottles with 5 % under-filled: 0 good bottle rejected, 0 bad bottle accepted | campaign script against ground truth |
+| F4 | Every injected fault raises its alarm within its timeout + 200 ms | one automatic scenario per fault |
+| F5 | An alarm shows in the SCADA at most 1 s after the PLC alarm bit rises | cross-checked timestamps PLC / OPC UA / SCADA |
+| F6 | Emergency stop: every output at 0 on the next scan | scenario test |
+| F7 | Loss of communication: safe state within 3 polling periods | test that kills the simulator's server |
+| F8 | Alarms follow ISA-18.2 states (active unacked, active acked, cleared unacked) and are logged | history export compared with the scenario |
+| F9 | `FB_TankPI` (ST) gives the same command as the Python reference `plant.tank.pi_scan` | STruC++ tests on the same inputs, tolerance 1e-6 |
+| F10 | `FB_CycleFeatures` (ST) gives the same f1-f6 and t1-t2 as the Python reference | STruC++ tests on recorded traces |
+
+### Measurement
+
+| ID | Requirement |
+|---|---|
+| M1 | Three levels: cyclictest (kernel latency), the OpenPLC scan instrumented with a `CLOCK_MONOTONIC` timestamp per scan start, end-to-end sensor-to-actuator latency. The runtime's own per-task statistics (min/max) cross-check the instrumentation. |
+| M2 | At least 2 kernels × 3 loads: **C0** idle; **C1** stress-ng CPU + memory; **C2** C1 + disk I/O + iperf3 on the PLC link. Bonus: RT with `isolcpus` and IRQ affinity. |
+| M3 | At least 1 h per configuration (360 000 scans at 10 ms), plus one 8 h run on the main configuration. Published statistics: min, mean, standard deviation, p99, p99.9, max. |
+| M4 | CPU governor set to `performance`; temperature and frequency logged during every run (`pi/collect_system_info.sh` before and after). |
+| M5 | Modbus response time measured twice: client side (PC, 10 000 requests) and server side (tcpdump on the Pi). **Only on a direct Ethernet cable**; every report carries its `link` field. |
+| M6 | End-to-end latency must fall inside bounds computed beforehand (section 6). A value outside the bounds is a bug or a wrong assumption, not a result. |
+| M7 | Raw data and scripts are in the repository; every figure is regenerated by one command. |
+
+## 4. Architecture
+
+```
+┌──────────────────────────── PC ─────────────────────────────┐
+│  Process simulator (Python, softplc_lab.plant, 10 ms step)  │
+│   └─ Modbus TCP server, configurable port                   │
+│  Fault injector (CLI + YAML scenarios)                      │
+│  SCADA FUXA (synoptic, alarms, history) ── OPC UA client    │
+│  Measurement and analysis scripts                           │
+└──────────────────────────────┬──────────────────────────────┘
+        J0-J4: home Wi-Fi   |   from J5: direct Ethernet cable
+┌──────────────────────────────┴───────── Raspberry Pi 5 ─────┐
+│  Raspberry Pi OS Lite 64-bit, on its own boot medium        │
+│  OpenPLC Runtime v4.3.2 (source build, pinned 9fb5e1a)      │
+│   ├─ Modbus master plugin: polls the simulator              │
+│   ├─ Modbus slave plugin :502  (probe, measurements)        │
+│   └─ OPC UA plugin :4840       (SCADA)                      │
+│  cyclictest, stress-ng, iperf3, tcpdump                     │
+│  Kernels: stock | PREEMPT_RT                                │
+└─────────────────────────────────────────────────────────────┘
+```
+
+The simulator's port is configurable so that `ics-stealthy-attack-bench` can
+put its Modbus proxy between the PLC and the plant. Attacks are only ever run
+against this simulated bench.
+
+## 5. Technical choices
+
+| Topic | Choice | Rejected, and why |
+|---|---|---|
+| Soft-PLC | OpenPLC Runtime **v4.3.2**, source build, pinned commit | OpenPLC v3: archived in April 2026 with an end-of-life notice. CODESYS Control for Raspberry Pi: paid licence, 2 h demo, closed source, cannot be instrumented. |
+| ST toolchain | STruC++ 0.8.0, which also runs ST unit tests without a PLC (CI) | testing the program only on the target: no regression tests at every push |
+| Modbus direction | the PLC is the master and polls the simulator | simulator writing into the PLC: easier to measure, but not how a line is wired (a PLC polls its remote I/O) |
+| Modbus library | pymodbus 3.11.2, the version the OpenPLC v4.3.2 plugins pin | 3.12+: datastore rewrite in progress |
+| Plant physics | one numpy model advancing N lines per scan, exact zero-order-hold updates | Euler: the cylinder time constant (about 2 ms) is shorter than the 10 ms step and Euler diverges |
+| SCADA | FUXA (open source, web, Modbus and OPC UA, alarms, history) | Node-RED Dashboard: not read as a SCADA; home-made: weeks to redo alarm handling worse |
+| OPC UA | OpenPLC v4 OPC UA plugin; a Python asyncua gateway only if the plugin falls short | open62541 in C: speed not needed, OPC UA serves supervision, not the control loop |
+| Alarm logic | in the PLC (alarm bits), display and acknowledgement in the SCADA | alarms computed in the SCADA: an alarm must not depend on the supervision PC |
+| RT kernel | PREEMPT_RT (mainline since Linux 6.12), built from the Raspberry Pi kernel tree | Xenomai: OpenPLC would have to be ported to its API |
+| Main cycle | 10 ms; bonus sweep 1 / 5 / 10 ms | 100 ms: too loose to show anything |
+| Pi system | Raspberry Pi OS Lite on a dedicated USB key or microSD | the Pi's existing system: rolling distribution (not reproducible) and used by other projects |
+
+Licences: OpenPLC Runtime is GPL-3.0 and is cloned, not vendored; the J5
+instrumentation patch will be published under GPL-3.0 as a separate `.patch`
+file. Everything else in this repository is MIT. FUXA (MIT), pymodbus (BSD),
+asyncua (LGPL), rt-tests (GPL), STruC++ (GPL, runtime library exception) are
+used unmodified and credited in the README.
+
+## 6. Test plan
+
+**Automatic, at every push (CI):** pytest on the plant (hand-computed values
+in the tests), the probe against a fake PLC, seeded replay; ST unit tests with
+STruC++; in each suite one deliberately wrong expected value that must make
+the suite fail.
+
+**Software-in-the-loop scenarios** (simulator + PLC): one per fault (F4), the
+1000-bottle campaign (F3), emergency stop (F6), loss of communication (F7).
+
+**Bounds for M6**, fixed before measuring. With `T_s` the effective polling
+period of the Modbus master, `T_c` the scan period and `r` the network round
+trip:
+
+- minimum ≈ r;
+- maximum ≈ 2·T_s + T_c + r (an input can wait up to T_s before it is read,
+  up to T_c before it is processed, up to T_s before the output is written).
+
+Note on `T_s`: the OpenPLC v4 master plugin sleeps for a fixed time after its
+own work, so its effective period is the configured period plus the time of
+one polling round. I measure that time and use the measured value in the
+bound.
+
+## 7. Success criteria
+
+| Criterion | Threshold |
+|---|---|
+| Functional | F1 to F10 green, on 3 consecutive runs of the scenario suite |
+| Sorting | 0 error on 1000 bottles |
+| Measurements | M2 matrix complete (at least 6 configurations of at least 1 h), every figure regenerated by a script |
+| Consistency | 100 % of end-to-end latencies inside the M6 bounds |
+| Verdict | acceptance criterion **fixed before measuring**: max jitter ≤ 10 % of the period (1 ms at 10 ms), over 1 h under load C2. The README states which configuration passes and which does not. |
+
+The verdict criterion is deliberately neutral: the project succeeds if the
+conclusion is backed by the data, whichever kernel comes out ahead.
+
+## 8. Known limits
+
+- A soft-PLC on Linux is not a safety PLC (no SIL or PL rating). The
+  emergency stop is simulated; on a real machine it goes through a hard-wired
+  safety relay.
+- A maximum observed over 1 h or 8 h is the worst case seen, not a
+  guaranteed worst case.
+- The simulator runs on a desktop OS. Its own step jitter is logged and taken
+  out of the end-to-end analysis; it does not affect the scan measurement on
+  the Pi.
+- The PC changes before J5 (the first one has no RJ45 port). The PC used is
+  recorded with every measurement.
+- On a USB key, the disk part of load C2 stresses a USB flash device, slower
+  than an SD card. The boot device is recorded with every measurement.
+
+## 9. Contracts with the projects that reuse the plant
+
+| What | Who depends on it | Rule |
+|---|---|---|
+| `softplc_lab.plant` API and output columns | plc-drift-twin, ics-stealthy-attack-bench | every amendment is off by default; with it off, outputs stay bit-identical (SHA-256 of every column checked before and after) |
+| commit `5d9b001` | plc-drift-twin CI (pinned) | never rewritten; later commits keep its outputs |
+| Modbus register map | the simulator, the PLC program, the attack proxy | written once in `docs/IO_MAP.md` at J1, then changed only by appending registers |
+| seeded scenarios | all three projects | a seed always gives the same scenario; reserved seed ranges are listed in `docs/IO_MAP.md` |
+
+## 10. Milestones
+
+| Milestone | Content |
+|---|---|
+| J0 | bench bring-up: probe, heartbeat program, pinned OpenPLC install, CI (PC side done; Pi side to run) |
+| J1 | plant core (done) + sorting station, discrete faults, emergency stop, real-time Modbus server, `docs/IO_MAP.md` |
+| J2 | production Grafcet in ST, `FB_TankPI` (F9), `FB_CycleFeatures` (F10), the line runs, 1000-bottle campaign (F3) |
+| J3 | GEMMA, watchdogs, every fault detected in time (F4, F6, F7) |
+| J4 | OPC UA, FUXA synoptic, ISA-18.2 alarms, history, tank level trend and high/low alarms (F5, F8), demo video |
+| J5 | measurements on the stock kernel, direct Ethernet cable (M1-M6) |
+| J6 | PREEMPT_RT, same matrix, verdict |
+| J7 | external GPIO measurement with a logic analyser (about 25 € of hardware) |
+| J8 | publication |
+
+## Amendments
+
+| ID | Date | Asked by | Change | Status |
+|---|---|---|---|---|
+| A1 | 2026-11-16 | ics-stealthy-attack-bench, plc-drift-twin | buffer tank, variable-speed pump, PI level loop, features t1-t2, three Modbus signals (tank level, pump command, level set point). Details in `docs/PROCESS.md`. | done (`6a75a01`) |
+| A2 | 2026-11-30 | ics-stealthy-attack-bench | hook to falsify sensor readings in the simulator, and traces sampled every 100 ms | to validate, off by default like A1 |

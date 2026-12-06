@@ -25,6 +25,7 @@ until it comes from a measurement that can be replayed with the scripts here.
 | `src/softplc_lab/plant/` | Physics of the bottling line, vectorised over N lines (also used by [plc-drift-twin](https://github.com/amine-belkacem/plc-drift-twin)) |
 | `plc/` | IEC 61131-3 Structured Text programs and their ST unit tests |
 | `pi/` | Scripts that run on the Raspberry Pi |
+| `docs/SPEC.md` | Requirements, pass criteria fixed before measuring, amendments |
 | `docs/SETUP.md` | Bench wiring and installation, step by step |
 | `docs/PROCESS.md` | What the simulator models, and its amendments (buffer tank with a PI level loop) |
 | `results/` | Raw measurement outputs, one folder per milestone |
