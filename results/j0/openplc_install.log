@@ -1,0 +1,599 @@
+OpenPLC Runtime Installation (source build)
+Project directory: /home/amine/softplc/openplc-runtime
+Working directory: /home/amine/softplc/openplc-runtime
+[0;34m[INFO][0m Created persistent data directory at /var/lib/openplc-runtime
+[0;34m[INFO][0m Hardware ID: hw2:23a4c84432256befe0bb047dde2437ea87f08073199d544208c15c5a7881d100
+Package manager: apt (Debian/Ubuntu/Mint/Pop!_OS/etc.)
+Hit:1 http://deb.debian.org/debian trixie InRelease
+Hit:2 http://archive.raspberrypi.com/debian trixie InRelease
+Hit:3 http://deb.debian.org/debian trixie-updates InRelease
+Get:4 http://deb.debian.org/debian-security trixie-security InRelease [43.4 kB]
+Ign:5 https://downloads.claude.ai/claude-desktop/apt/stable stable InRelease
+Hit:6 https://downloads.claude.ai/claude-desktop/apt/stable stable Release
+Fetched 43.4 kB in 1s (42.0 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+build-essential is already the newest version (12.12).
+python3-dev is already the newest version (3.13.5-1).
+python3-dev set to manually installed.
+python3-pip is already the newest version (25.1.1+dfsg-1+rpt1).
+python3-pip set to manually installed.
+python3-venv is already the newest version (3.13.5-1).
+gcc is already the newest version (4:14.2.0-1).
+gcc set to manually installed.
+make is already the newest version (4.4.1-2).
+make set to manually installed.
+pkg-config is already the newest version (1.8.1-4).
+ethtool is already the newest version (1:6.14.2-1).
+git is already the newest version (1:2.47.3-0+deb13u1).
+git set to manually installed.
+ca-certificates is already the newest version (20250419+deb13u1).
+curl is already the newest version (8.14.1-2+deb13u7).
+The following additional packages will be installed:
+  libhiredis1.1.0
+Suggested packages:
+  distcc | icecc
+The following NEW packages will be installed:
+  ccache libffi-dev libhiredis1.1.0
+0 upgraded, 3 newly installed, 0 to remove and 0 not upgraded.
+Need to get 726 kB of archives.
+After this operation, 2,253 kB of additional disk space will be used.
+Get:1 http://deb.debian.org/debian trixie/main arm64 libhiredis1.1.0 arm64 1.2.0-6+b3 [48.5 kB]
+Get:2 http://deb.debian.org/debian trixie/main arm64 ccache arm64 4.11.2-2 [620 kB]
+Get:3 http://deb.debian.org/debian trixie/main arm64 libffi-dev arm64 3.4.8-2 [57.2 kB]
+Fetched 726 kB in 7s (107 kB/s)
+Selecting previously unselected package libhiredis1.1.0:arm64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 122134 files and directories currently installed.)
+Preparing to unpack .../libhiredis1.1.0_1.2.0-6+b3_arm64.deb ...
+Unpacking libhiredis1.1.0:arm64 (1.2.0-6+b3) ...
+Selecting previously unselected package ccache.
+Preparing to unpack .../ccache_4.11.2-2_arm64.deb ...
+Unpacking ccache (4.11.2-2) ...
+Selecting previously unselected package libffi-dev:arm64.
+Preparing to unpack .../libffi-dev_3.4.8-2_arm64.deb ...
+Unpacking libffi-dev:arm64 (3.4.8-2) ...
+Setting up libffi-dev:arm64 (3.4.8-2) ...
+Setting up libhiredis1.1.0:arm64 (1.2.0-6+b3) ...
+Setting up ccache (4.11.2-2) ...
+Updating symlinks in /usr/lib/ccache ...
+Processing triggers for libc-bin (2.41-12+rpt2+deb13u6) ...
+Processing triggers for man-db (2.13.1-1) ...
+Installing CMake 3.31.6 from apt...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  cmake-data libjsoncpp26 librhash1
+Suggested packages:
+  cmake-doc cmake-format elpa-cmake-mode
+The following NEW packages will be installed:
+  cmake cmake-data libjsoncpp26 librhash1
+0 upgraded, 4 newly installed, 0 to remove and 0 not upgraded.
+Need to get 12.4 MB of archives.
+After this operation, 48.8 MB of additional disk space will be used.
+Get:1 http://deb.debian.org/debian trixie/main arm64 cmake-data all 3.31.6-2 [2,268 kB]
+Get:2 http://deb.debian.org/debian trixie/main arm64 libjsoncpp26 arm64 1.9.6-3 [72.9 kB]
+Get:3 http://deb.debian.org/debian trixie/main arm64 librhash1 arm64 1.4.5-1 [129 kB]
+Get:4 http://deb.debian.org/debian trixie/main arm64 cmake arm64 3.31.6-2 [9,906 kB]
+Fetched 12.4 MB in 2min 34s (80.4 kB/s)
+Selecting previously unselected package cmake-data.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 122196 files and directories currently installed.)
+Preparing to unpack .../cmake-data_3.31.6-2_all.deb ...
+Unpacking cmake-data (3.31.6-2) ...
+Selecting previously unselected package libjsoncpp26:arm64.
+Preparing to unpack .../libjsoncpp26_1.9.6-3_arm64.deb ...
+Unpacking libjsoncpp26:arm64 (1.9.6-3) ...
+Selecting previously unselected package librhash1:arm64.
+Preparing to unpack .../librhash1_1.4.5-1_arm64.deb ...
+Unpacking librhash1:arm64 (1.4.5-1) ...
+Selecting previously unselected package cmake.
+Preparing to unpack .../cmake_3.31.6-2_arm64.deb ...
+Unpacking cmake (3.31.6-2) ...
+Setting up libjsoncpp26:arm64 (1.9.6-3) ...
+Setting up cmake-data (3.31.6-2) ...
+Setting up librhash1:arm64 (1.4.5-1) ...
+Setting up cmake (3.31.6-2) ...
+Processing triggers for man-db (2.13.1-1) ...
+Processing triggers for libc-bin (2.41-12+rpt2+deb13u6) ...
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Requirement already satisfied: pip in ./venvs/runtime/lib/python3.13/site-packages (25.1.1)
+Collecting pip
+  Downloading https://www.piwheels.org/simple/pip/pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+Collecting setuptools
+  Downloading https://www.piwheels.org/simple/setuptools/setuptools-84.2.1-py3-none-any.whl.metadata (6.6 kB)
+Collecting wheel
+  Downloading https://www.piwheels.org/simple/wheel/wheel-0.48.0-py3-none-any.whl.metadata (2.3 kB)
+Collecting packaging>=24.0 (from wheel)
+  Downloading https://www.piwheels.org/simple/packaging/packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+Downloading https://www.piwheels.org/simple/pip/pip-26.3.1-py3-none-any.whl (2.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 188.5 kB/s eta 0:00:00
+Downloading https://www.piwheels.org/simple/setuptools/setuptools-84.2.1-py3-none-any.whl (876 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 876.3/876.3 kB 303.1 kB/s eta 0:00:00
+Downloading https://www.piwheels.org/simple/wheel/wheel-0.48.0-py3-none-any.whl (33 kB)
+Downloading https://www.piwheels.org/simple/packaging/packaging-26.4-py3-none-any.whl (140 kB)
+Installing collected packages: setuptools, pip, packaging, wheel
+  Attempting uninstall: pip
+    Found existing installation: pip 25.1.1
+    Uninstalling pip-25.1.1:
+      Successfully uninstalled pip-25.1.1
+
+Successfully installed packaging-26.4 pip-26.3.1 setuptools-84.2.1 wheel-0.48.0
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Ignoring bidict: markers 'python_full_version < "3.11"' don't match your environment
+Ignoring greenlet: markers '(python_full_version < "3.11" and platform_machine == "AMD64") or (python_full_version < "3.11" and platform_machine == "WIN32") or (python_full_version < "3.11" and platform_machine == "aarch64") or (python_full_version < "3.11" and platform_machine == "amd64") or (python_full_version < "3.11" and platform_machine == "ppc64le") or (python_full_version < "3.11" and platform_machine == "win32") or (python_full_version < "3.11" and platform_machine == "x86_64")' don't match your environment
+Ignoring sqlalchemy: markers 'python_full_version < "3.11"' don't match your environment
+Collecting Flask==3.1.3 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 1))
+  Downloading flask-3.1.3-py3-none-any.whl.metadata (3.2 kB)
+Collecting Flask-Login==0.6.3 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 2))
+  Downloading Flask_Login-0.6.3-py3-none-any.whl.metadata (5.8 kB)
+Collecting Flask-JWT-Extended==4.7.4 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 3))
+  Downloading flask_jwt_extended-4.7.4-py2.py3-none-any.whl.metadata (4.1 kB)
+Collecting flask_sqlalchemy==3.1.1 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 4))
+  Downloading flask_sqlalchemy-3.1.1-py3-none-any.whl.metadata (3.4 kB)
+Collecting Flask-SocketIO==5.7.2 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 5))
+  Downloading flask_socketio-5.7.2-py3-none-any.whl.metadata (3.3 kB)
+Collecting PyJWT==2.15.1 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 6))
+  Downloading pyjwt-2.15.1-py3-none-any.whl.metadata (3.5 kB)
+Collecting python-dotenv==1.2.4 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 7))
+  Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+Collecting psutil==7.2.2 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 8))
+  Downloading psutil-7.2.2-cp36-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (22 kB)
+Collecting pyserial==3.5 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 9))
+  Downloading pyserial-3.5-py2.py3-none-any.whl.metadata (1.6 kB)
+Collecting bidict==0.24.1 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 12))
+  Downloading bidict-0.24.1-py3-none-any.whl.metadata (8.7 kB)
+Collecting blinker==1.9.0 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 13))
+  Downloading blinker-1.9.0-py3-none-any.whl.metadata (1.6 kB)
+Collecting click==8.5.1 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 14))
+  Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+Collecting h11==0.16.0 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 16))
+  Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+Collecting itsdangerous==2.2.0 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 17))
+  Downloading itsdangerous-2.2.0-py3-none-any.whl.metadata (1.9 kB)
+Collecting jinja2==3.1.6 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 18))
+  Downloading jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+Collecting markupsafe==3.0.4 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 19))
+  Downloading markupsafe-3.0.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (2.7 kB)
+Collecting python-engineio==4.15.1 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 20))
+  Downloading python_engineio-4.15.1-py3-none-any.whl.metadata (2.6 kB)
+Collecting python-socketio==5.18.1 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 21))
+  Downloading python_socketio-5.18.1-py3-none-any.whl.metadata (3.6 kB)
+Collecting simple-websocket==1.1.0 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 22))
+  Downloading simple_websocket-1.1.0-py3-none-any.whl.metadata (1.5 kB)
+Collecting sqlalchemy==2.1.9 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 24))
+  Downloading sqlalchemy-2.1.9-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (9.7 kB)
+Collecting typing-extensions==4.16.0 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 25))
+  Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting werkzeug==3.1.9 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 26))
+  Downloading werkzeug-3.1.9-py3-none-any.whl.metadata (4.1 kB)
+Collecting wsproto==1.3.2 (from -r /home/amine/softplc/openplc-runtime/requirements.txt (line 27))
+  Downloading wsproto-1.3.2-py3-none-any.whl.metadata (5.2 kB)
+Downloading flask-3.1.3-py3-none-any.whl (103 kB)
+Downloading Flask_Login-0.6.3-py3-none-any.whl (17 kB)
+Downloading flask_jwt_extended-4.7.4-py2.py3-none-any.whl (22 kB)
+Downloading pyjwt-2.15.1-py3-none-any.whl (33 kB)
+Downloading flask_sqlalchemy-3.1.1-py3-none-any.whl (25 kB)
+Downloading flask_socketio-5.7.2-py3-none-any.whl (18 kB)
+Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+Downloading psutil-7.2.2-cp36-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (156 kB)
+Downloading pyserial-3.5-py2.py3-none-any.whl (90 kB)
+Downloading bidict-0.24.1-py3-none-any.whl (36 kB)
+Downloading blinker-1.9.0-py3-none-any.whl (8.5 kB)
+Downloading click-8.5.1-py3-none-any.whl (126 kB)
+Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+Downloading itsdangerous-2.2.0-py3-none-any.whl (16 kB)
+Downloading jinja2-3.1.6-py3-none-any.whl (134 kB)
+Downloading markupsafe-3.0.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (24 kB)
+Downloading python_engineio-4.15.1-py3-none-any.whl (60 kB)
+Downloading python_socketio-5.18.1-py3-none-any.whl (83 kB)
+Downloading simple_websocket-1.1.0-py3-none-any.whl (13 kB)
+Downloading sqlalchemy-2.1.9-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (4.6 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.6/4.6 MB 288.7 kB/s  0:00:15
+Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Downloading werkzeug-3.1.9-py3-none-any.whl (228 kB)
+Downloading wsproto-1.3.2-py3-none-any.whl (24 kB)
+Installing collected packages: pyserial, typing-extensions, python-dotenv, PyJWT, psutil, markupsafe, itsdangerous, h11, click, blinker, bidict, wsproto, werkzeug, sqlalchemy, jinja2, simple-websocket, Flask, python-engineio, flask_sqlalchemy, Flask-Login, Flask-JWT-Extended, python-socketio, Flask-SocketIO
+
+Successfully installed Flask-3.1.3 Flask-JWT-Extended-4.7.4 Flask-Login-0.6.3 Flask-SocketIO-5.7.2 PyJWT-2.15.1 bidict-0.24.1 blinker-1.9.0 click-8.5.1 flask_sqlalchemy-3.1.1 h11-0.16.0 itsdangerous-2.2.0 jinja2-3.1.6 markupsafe-3.0.4 psutil-7.2.2 pyserial-3.5 python-dotenv-1.2.4 python-engineio-4.15.1 python-socketio-5.18.1 simple-websocket-1.1.0 sqlalchemy-2.1.9 typing-extensions-4.16.0 werkzeug-3.1.9 wsproto-1.3.2
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Obtaining file:///home/amine/softplc/openplc-runtime
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: openplc-runtime
+  Building editable for openplc-runtime (pyproject.toml): started
+  Building editable for openplc-runtime (pyproject.toml): finished with status 'done'
+  /tmp/pip-build-env-jdkeaqcl/overlay/lib/python3.13/site-packages/setuptools/command/editable_wheel.py:354: BuildBackendWarning: Editable installation.
+  !!
+  
+          ********************************************************************************
+          Please be careful with folders in your working directory with the same
+          name as your package as they may take precedence during imports.
+          ********************************************************************************
+  
+  !!
+    with strategy, WheelFile(wheel_path, "w") as wheel_obj:
+  Created wheel for openplc-runtime: filename=openplc_runtime-0.1.0-0.editable-py3-none-any.whl size=15159 sha256=1a762847d508dc86e4310eff0aa372aa270046455543dad59ee431f630dadf98
+  Stored in directory: /tmp/pip-ephem-wheel-cache-opzo0uko/wheels/46/45/a5/01872fe17ef751c492bf17170cc3aab0fecc1e91368863f296
+Successfully built openplc-runtime
+Installing collected packages: openplc-runtime
+Successfully installed openplc-runtime-0.1.0
+Dependencies installed...
+Virtual environment created at /home/amine/softplc/openplc-runtime/venvs/runtime
+[0;34m[INFO][0m Checking for plugins that need virtual environments...
+[0;34m[INFO][0m Found plugin with requirements: modbus_slave
+[0;34m[INFO][0m Found plugin with requirements: modbus_master
+[0;34m[INFO][0m Found plugin with requirements: opcua
+[0;34m[INFO][0m Found 3 plugin(s) that need virtual environments
+[0;34m[INFO][0m Creating virtual environment for plugin: modbus_slave
+[0;34m[INFO][0m Using Python version: 3.13.5
+[0;34m[INFO][0m Creating virtual environment for plugin: modbus_slave
+[0;34m[INFO][0m Creating Python virtual environment at: /home/amine/softplc/openplc-runtime/venvs/modbus_slave
+[0;34m[INFO][0m Upgrading pip...
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Requirement already satisfied: pip in ./venvs/modbus_slave/lib/python3.13/site-packages (25.1.1)
+Collecting pip
+  Using cached https://www.piwheels.org/simple/pip/pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+Using cached https://www.piwheels.org/simple/pip/pip-26.3.1-py3-none-any.whl (2.0 MB)
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 25.1.1
+    Uninstalling pip-25.1.1:
+      Successfully uninstalled pip-25.1.1
+Successfully installed pip-26.3.1
+[0;34m[INFO][0m Installing dependencies from: /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_slave/requirements.txt
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Collecting pymodbus==3.11.2 (from -r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_slave/requirements.txt (line 1))
+  Downloading pymodbus-3.11.2-py3-none-any.whl.metadata (15 kB)
+Collecting asyncio-mqtt==0.16.2 (from -r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_slave/requirements.txt (line 2))
+  Downloading asyncio_mqtt-0.16.2-py3-none-any.whl.metadata (17 kB)
+Collecting pytest (from -r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_slave/requirements.txt (line 3))
+  Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+Collecting paho-mqtt>=1.6.0 (from asyncio-mqtt==0.16.2->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_slave/requirements.txt (line 2))
+  Downloading paho_mqtt-2.2.0-py3-none-any.whl.metadata (24 kB)
+Collecting iniconfig>=2 (from pytest->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_slave/requirements.txt (line 3))
+  Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+Collecting packaging>=24 (from pytest->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_slave/requirements.txt (line 3))
+  Using cached packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+Collecting pluggy<2,>=1.6 (from pytest->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_slave/requirements.txt (line 3))
+  Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+Collecting pygments>=2.15 (from pytest->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_slave/requirements.txt (line 3))
+  Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+Downloading pymodbus-3.11.2-py3-none-any.whl (164 kB)
+Downloading asyncio_mqtt-0.16.2-py3-none-any.whl (17 kB)
+Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+Using cached packaging-26.4-py3-none-any.whl (140 kB)
+Downloading paho_mqtt-2.2.0-py3-none-any.whl (77 kB)
+Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 208.7 kB/s  0:00:06
+Installing collected packages: pymodbus, pygments, pluggy, paho-mqtt, packaging, iniconfig, pytest, asyncio-mqtt
+
+Successfully installed asyncio-mqtt-0.16.2 iniconfig-2.3.1 packaging-26.4 paho-mqtt-2.2.0 pluggy-1.7.0 pygments-2.21.0 pymodbus-3.11.2 pytest-9.2.0
+[0;32m[SUCCESS][0m Dependencies installed successfully
+[0;32m[SUCCESS][0m Virtual environment created successfully at: /home/amine/softplc/openplc-runtime/venvs/modbus_slave
+[0;34m[INFO][0m To use this venv in plugins.conf, add the venv path as the 6th field:
+[0;34m[INFO][0m   modbus_slave,./path/to/plugin.py,1,0,./path/to/config.json,/home/amine/softplc/openplc-runtime/venvs/modbus_slave
+[0;32m[SUCCESS][0m Virtual environment created for modbus_slave
+[0;34m[INFO][0m Creating virtual environment for plugin: modbus_master
+[0;34m[INFO][0m Using Python version: 3.13.5
+[0;34m[INFO][0m Creating virtual environment for plugin: modbus_master
+[0;34m[INFO][0m Creating Python virtual environment at: /home/amine/softplc/openplc-runtime/venvs/modbus_master
+[0;34m[INFO][0m Upgrading pip...
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Requirement already satisfied: pip in ./venvs/modbus_master/lib/python3.13/site-packages (25.1.1)
+Collecting pip
+  Using cached https://www.piwheels.org/simple/pip/pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+Using cached https://www.piwheels.org/simple/pip/pip-26.3.1-py3-none-any.whl (2.0 MB)
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 25.1.1
+    Uninstalling pip-25.1.1:
+      Successfully uninstalled pip-25.1.1
+Successfully installed pip-26.3.1
+[0;34m[INFO][0m Installing dependencies from: /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_master/requirements.txt
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Collecting pymodbus==3.11.2 (from -r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_master/requirements.txt (line 1))
+  Using cached pymodbus-3.11.2-py3-none-any.whl.metadata (15 kB)
+Collecting pyserial>=3.5 (from -r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_master/requirements.txt (line 2))
+  Using cached pyserial-3.5-py2.py3-none-any.whl.metadata (1.6 kB)
+Collecting asyncio-mqtt==0.16.2 (from -r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_master/requirements.txt (line 3))
+  Using cached asyncio_mqtt-0.16.2-py3-none-any.whl.metadata (17 kB)
+Collecting pytest (from -r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_master/requirements.txt (line 4))
+  Using cached pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+Collecting paho-mqtt>=1.6.0 (from asyncio-mqtt==0.16.2->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_master/requirements.txt (line 3))
+  Using cached paho_mqtt-2.2.0-py3-none-any.whl.metadata (24 kB)
+Collecting iniconfig>=2 (from pytest->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_master/requirements.txt (line 4))
+  Using cached iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+Collecting packaging>=24 (from pytest->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_master/requirements.txt (line 4))
+  Using cached packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+Collecting pluggy<2,>=1.6 (from pytest->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_master/requirements.txt (line 4))
+  Using cached pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+Collecting pygments>=2.15 (from pytest->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/modbus_master/requirements.txt (line 4))
+  Using cached pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+Using cached pymodbus-3.11.2-py3-none-any.whl (164 kB)
+Using cached asyncio_mqtt-0.16.2-py3-none-any.whl (17 kB)
+Using cached pyserial-3.5-py2.py3-none-any.whl (90 kB)
+Using cached pytest-9.2.0-py3-none-any.whl (411 kB)
+Using cached pluggy-1.7.0-py3-none-any.whl (27 kB)
+Using cached iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+Using cached packaging-26.4-py3-none-any.whl (140 kB)
+Using cached paho_mqtt-2.2.0-py3-none-any.whl (77 kB)
+Using cached pygments-2.21.0-py3-none-any.whl (1.3 MB)
+Installing collected packages: pyserial, pymodbus, pygments, pluggy, paho-mqtt, packaging, iniconfig, pytest, asyncio-mqtt
+
+Successfully installed asyncio-mqtt-0.16.2 iniconfig-2.3.1 packaging-26.4 paho-mqtt-2.2.0 pluggy-1.7.0 pygments-2.21.0 pymodbus-3.11.2 pyserial-3.5 pytest-9.2.0
+[0;32m[SUCCESS][0m Dependencies installed successfully
+[0;32m[SUCCESS][0m Virtual environment created successfully at: /home/amine/softplc/openplc-runtime/venvs/modbus_master
+[0;34m[INFO][0m To use this venv in plugins.conf, add the venv path as the 6th field:
+[0;34m[INFO][0m   modbus_master,./path/to/plugin.py,1,0,./path/to/config.json,/home/amine/softplc/openplc-runtime/venvs/modbus_master
+[0;32m[SUCCESS][0m Virtual environment created for modbus_master
+[0;34m[INFO][0m Creating virtual environment for plugin: opcua
+[0;34m[INFO][0m Using Python version: 3.13.5
+[0;34m[INFO][0m Creating virtual environment for plugin: opcua
+[0;34m[INFO][0m Creating Python virtual environment at: /home/amine/softplc/openplc-runtime/venvs/opcua
+[0;34m[INFO][0m Upgrading pip...
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Requirement already satisfied: pip in ./venvs/opcua/lib/python3.13/site-packages (25.1.1)
+Collecting pip
+  Using cached https://www.piwheels.org/simple/pip/pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+Using cached https://www.piwheels.org/simple/pip/pip-26.3.1-py3-none-any.whl (2.0 MB)
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 25.1.1
+    Uninstalling pip-25.1.1:
+      Successfully uninstalled pip-25.1.1
+Successfully installed pip-26.3.1
+[0;34m[INFO][0m Installing dependencies from: /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Ignoring asyncua: markers 'python_version >= "3.14"' don't match your environment
+Collecting asyncua==1.1.8 (from -r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Downloading asyncua-1.1.8-py3-none-any.whl.metadata (9.6 kB)
+Collecting psutil==7.2.1 (from -r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 10))
+  Downloading psutil-7.2.1-cp36-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (22 kB)
+Collecting bcrypt>=4.0.0 (from -r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 15))
+  Downloading bcrypt-5.1.0-cp39-abi3-manylinux_2_34_aarch64.whl.metadata (6.2 kB)
+Collecting aiofiles (from asyncua==1.1.8->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Downloading aiofiles-25.1.0-py3-none-any.whl.metadata (6.3 kB)
+Collecting aiosqlite (from asyncua==1.1.8->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Downloading aiosqlite-0.22.1-py3-none-any.whl.metadata (4.3 kB)
+Collecting cryptography>42.0.0 (from asyncua==1.1.8->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Downloading cryptography-51.0.1-cp311-abi3-manylinux_2_34_aarch64.whl.metadata (4.5 kB)
+Collecting pyopenssl>23.2.0 (from asyncua==1.1.8->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Downloading pyopenssl-26.5.1-py3-none-any.whl.metadata (23 kB)
+Collecting python-dateutil (from asyncua==1.1.8->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)
+Collecting pytz (from asyncua==1.1.8->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Downloading pytz-2026.6-py3-none-any.whl.metadata (23 kB)
+Collecting sortedcontainers (from asyncua==1.1.8->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Downloading sortedcontainers-2.4.0-py2.py3-none-any.whl.metadata (10 kB)
+Collecting typing-extensions (from asyncua==1.1.8->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Using cached typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting cffi>=2.0.0 (from cryptography>42.0.0->asyncua==1.1.8->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Downloading cffi-2.1.1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl.metadata (2.5 kB)
+Collecting pycparser (from cffi>=2.0.0->cryptography>42.0.0->asyncua==1.1.8->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+Collecting tzdata (from python-dateutil->asyncua==1.1.8->-r /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/python/opcua/requirements.txt (line 5))
+  Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)
+Downloading asyncua-1.1.8-py3-none-any.whl (1.1 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.1/1.1 MB 185.8 kB/s  0:00:06
+Downloading psutil-7.2.1-cp36-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (156 kB)
+Downloading bcrypt-5.1.0-cp39-abi3-manylinux_2_34_aarch64.whl (265 kB)
+Downloading cryptography-51.0.1-cp311-abi3-manylinux_2_34_aarch64.whl (4.9 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.9/4.9 MB 321.9 kB/s  0:00:14
+Downloading cffi-2.1.1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (222 kB)
+Downloading pyopenssl-26.5.1-py3-none-any.whl (56 kB)
+Downloading aiofiles-25.1.0-py3-none-any.whl (14 kB)
+Downloading aiosqlite-0.22.1-py3-none-any.whl (17 kB)
+Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+Downloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)
+Downloading pytz-2026.6-py3-none-any.whl (506 kB)
+Downloading sortedcontainers-2.4.0-py2.py3-none-any.whl (29 kB)
+Using cached typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+Installing collected packages: sortedcontainers, pytz, tzdata, typing-extensions, pycparser, psutil, bcrypt, aiosqlite, aiofiles, python-dateutil, cffi, cryptography, pyopenssl, asyncua
+
+Successfully installed aiofiles-25.1.0 aiosqlite-0.22.1 asyncua-1.1.8 bcrypt-5.1.0 cffi-2.1.1 cryptography-51.0.1 psutil-7.2.1 pycparser-3.12 pyopenssl-26.5.1 python-dateutil-4.0.0 pytz-2026.6 sortedcontainers-2.4.0 typing-extensions-4.16.0 tzdata-2026.6
+[0;32m[SUCCESS][0m Dependencies installed successfully
+[0;32m[SUCCESS][0m Virtual environment created successfully at: /home/amine/softplc/openplc-runtime/venvs/opcua
+[0;34m[INFO][0m To use this venv in plugins.conf, add the venv path as the 6th field:
+[0;34m[INFO][0m   opcua,./path/to/plugin.py,1,0,./path/to/config.json,/home/amine/softplc/openplc-runtime/venvs/opcua
+[0;32m[SUCCESS][0m Virtual environment created for opcua
+[0;32m[SUCCESS][0m All plugin virtual environments are ready
+Compiling OpenPLC...
+Preparing build directory...
+Running cmake configuration...
+-- The C compiler identification is GNU 14.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found PkgConfig: /usr/bin/pkg-config (found version "1.8.1")
+-- Checking for module 'python3-embed'
+--   Found python3-embed, version 3.13
+-- Performing Test OPENPLC_ATOMICS_BUILTIN
+-- Performing Test OPENPLC_ATOMICS_BUILTIN - Success
+-- Configuring done (1.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/amine/softplc/openplc-runtime/build
+Compiling with make (using 4 cores)...
+[  8%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/utils/utils.c.o
+[  8%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/plc_main.c.o
+[ 16%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/utils/watchdog.c.o
+[ 16%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/utils/log.c.o
+[ 20%] Building CXX object core/src/CMakeFiles/plc_main.dir/plc_app/image_tables.cpp.o
+[ 24%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/located_globals.c.o
+[ 28%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/journal_buffer.c.o
+[ 32%] Building CXX object core/src/CMakeFiles/plc_main.dir/plc_app/debug_write_journal.cpp.o
+[ 36%] Building CXX object core/src/CMakeFiles/plc_main.dir/plc_app/plc_retain.cpp.o
+[ 40%] Building CXX object core/src/CMakeFiles/plc_main.dir/plc_app/plc_retain_file_store.cpp.o
+[ 44%] Building CXX object core/src/CMakeFiles/plc_main.dir/plc_app/plc_state_manager.cpp.o
+[ 48%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/plc_switch.c.o
+[ 52%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/plc_boot.c.o
+[ 56%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/plcapp_manager.c.o
+[ 60%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/scan_cycle_manager.c.o
+[ 64%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/task_policy.c.o
+[ 68%] Building C object core/src/CMakeFiles/plc_main.dir/drivers/plugin_driver.c.o
+[ 72%] Building C object core/src/CMakeFiles/plc_main.dir/drivers/plugin_config.c.o
+[ 76%] Building C object core/src/CMakeFiles/plc_main.dir/drivers/plugin_plc_requests.c.o
+[ 80%] Building C object core/src/CMakeFiles/plc_main.dir/drivers/vpp_plugin_seal.c.o
+[ 84%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/unix_socket.c.o
+[ 88%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/command_line.c.o
+[ 92%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/debug_handler.c.o
+[ 96%] Building C object core/src/CMakeFiles/plc_main.dir/plc_app/client_tcp_udp.c.o
+[100%] Linking CXX executable ../../plc_main
+[100%] Built target plc_main
+SUCCESS: OpenPLC compiled successfully!
+Build process completed successfully!
+Building native plugins...
+[0;34m[INFO][0m Scanning for native plugins to build...
+[0;34m[INFO][0m Found native plugin: ethercat
+[0;34m[INFO][0m Building ethercat...
+-- The C compiler identification is GNU 14.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Configuring done (0.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/native/ethercat/build
+[ 14%] Building C object CMakeFiles/ethercat_plugin.dir/ethercat_plugin.c.o
+[ 28%] Building C object CMakeFiles/ethercat_plugin.dir/ethercat_iomap.c.o
+[ 42%] Building C object CMakeFiles/ethercat_plugin.dir/etherdog_link.c.o
+[ 57%] Building C object CMakeFiles/ethercat_plugin.dir/home/amine/softplc/openplc-runtime/core/src/drivers/plugins/native/cjson/cJSON.c.o
+[ 71%] Building C object CMakeFiles/ethercat_plugin.dir/home/amine/softplc/openplc-runtime/core/src/drivers/plugins/native/plugin_logger.c.o
+/home/amine/softplc/openplc-runtime/core/src/drivers/plugins/native/plugin_logger.c: In function ‘plugin_logger_log’:
+/home/amine/softplc/openplc-runtime/core/src/drivers/plugins/native/plugin_logger.c:98:64: warning: ‘%s’ directive output may be truncated writing up to 1023 bytes into a region of size between 958 and 1021 [-Wformat-truncation=]
+   98 |     snprintf(prefixed_message, sizeof(prefixed_message), "[%s] %s", logger->plugin_name, message);
+      |                                                                ^~                        ~~~~~~~
+/home/amine/softplc/openplc-runtime/core/src/drivers/plugins/native/plugin_logger.c:98:5: note: ‘snprintf’ output between 4 and 1090 bytes into a destination of size 1024
+   98 |     snprintf(prefixed_message, sizeof(prefixed_message), "[%s] %s", logger->plugin_name, message);
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[ 85%] Building C object CMakeFiles/ethercat_plugin.dir/home/amine/softplc/openplc-runtime/core/src/drivers/plugins/native/plugin_image_sizes.c.o
+[100%] Linking C shared library plugins/libethercat_plugin.so
+[100%] Built target ethercat_plugin
+[0;32m[SUCCESS][0m Built and installed: ethercat (libethercat_plugin.so)
+[0;34m[INFO][0m Found native plugin: s7comm
+[0;34m[INFO][0m Building s7comm...
+-- The CXX compiler identification is GNU 14.2.0
+-- The C compiler identification is GNU 14.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- S7Comm Plugin - OpenPLC root: /home/amine/softplc/openplc-runtime
+-- Configuring done (0.7s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/amine/softplc/openplc-runtime/core/src/drivers/plugins/native/s7comm/build
+[  5%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/core/s7_isotcp.cpp.o
+[ 11%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/core/s7_server.cpp.o
+[ 16%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/core/s7_peer.cpp.o
+[ 22%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/core/s7_text.cpp.o
+[ 27%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/core/s7_client.cpp.o
+[ 33%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/core/s7_micro_client.cpp.o
+[ 38%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/core/s7_partner.cpp.o
+[ 44%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/sys/snap_msgsock.cpp.o
+[ 50%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/sys/snap_tcpsrvr.cpp.o
+[ 55%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/sys/snap_threads.cpp.o
+[ 61%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/sys/snap_sysutils.cpp.o
+[ 66%] Building CXX object CMakeFiles/s7comm_plugin.dir/snap7/lib/snap7_libmain.cpp.o
+[ 72%] Building C object CMakeFiles/s7comm_plugin.dir/home/amine/softplc/openplc-runtime/core/src/drivers/plugins/native/cjson/cJSON.c.o
+[ 77%] Building CXX object CMakeFiles/s7comm_plugin.dir/s7comm_plugin.cpp.o
+[ 83%] Building C object CMakeFiles/s7comm_plugin.dir/s7comm_config.c.o
+[ 88%] Building C object CMakeFiles/s7comm_plugin.dir/home/amine/softplc/openplc-runtime/core/src/drivers/plugins/native/plugin_logger.c.o
+[ 94%] Building C object CMakeFiles/s7comm_plugin.dir/home/amine/softplc/openplc-runtime/core/src/drivers/plugins/native/plugin_image_sizes.c.o
+[100%] Linking CXX shared library plugins/libs7comm_plugin.so
+[100%] Built target s7comm_plugin
+[0;32m[SUCCESS][0m Built and installed: s7comm (libs7comm_plugin.so)
+[0;34m[INFO][0m Native plugin build summary: 2/2 succeeded
+[0;32m[SUCCESS][0m Native plugins built and installed to: /home/amine/softplc/openplc-runtime/build/plugins
+Building EtherDOG (EtherCAT master service)...
+[0;34m[INFO][0m Fetching EtherDOG (v1.0.0) from https://github.com/Autonomy-Logic/EtherDOG.git...
+Note: switching to '74002e7f64efff047afa74bfa1c8e37923acffca'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+[0;34m[INFO][0m Building EtherDOG from /home/amine/softplc/openplc-runtime/third_party/etherdog...
+[  3%] Building C object soem/CMakeFiles/soem.dir/src/ec_base.o
+[  7%] Building C object soem/CMakeFiles/soem.dir/src/ec_coe.o
+[ 11%] Building C object soem/CMakeFiles/soem.dir/src/ec_config.o
+[ 14%] Building C object soem/CMakeFiles/soem.dir/src/ec_dc.o
+[ 18%] Building C object soem/CMakeFiles/soem.dir/src/ec_eoe.o
+[ 22%] Building C object soem/CMakeFiles/soem.dir/src/ec_foe.o
+[ 25%] Building C object soem/CMakeFiles/soem.dir/src/ec_main.o
+[ 29%] Building C object soem/CMakeFiles/soem.dir/src/ec_print.o
+[ 33%] Building C object soem/CMakeFiles/soem.dir/src/ec_soe.o
+[ 37%] Building C object soem/CMakeFiles/soem.dir/osal/linux/osal.o
+[ 40%] Building C object soem/CMakeFiles/soem.dir/oshw/linux/oshw.o
+[ 44%] Building C object soem/CMakeFiles/soem.dir/__/soem-patched/oshw/linux/nicdrv.o
+[ 48%] Linking C static library libsoem.a
+[ 48%] Built target soem
+[ 55%] Building C object CMakeFiles/etherdog_core.dir/src/control.c.o
+[ 55%] Building C object CMakeFiles/etherdog_core.dir/src/config.c.o
+[ 62%] Building C object CMakeFiles/etherdog_core.dir/src/bus.c.o
+[ 62%] Building C object CMakeFiles/etherdog_core.dir/src/data.c.o
+[ 66%] Building C object CMakeFiles/etherdog_core.dir/src/dgram.c.o
+[ 70%] Building C object CMakeFiles/etherdog_core.dir/src/iface_state.c.o
+[ 74%] Building C object CMakeFiles/etherdog_core.dir/src/layout.c.o
+[ 77%] Building C object CMakeFiles/etherdog_core.dir/src/log.c.o
+[ 81%] Building C object CMakeFiles/etherdog_core.dir/src/master.c.o
+[ 85%] Building C object CMakeFiles/etherdog_core.dir/src/proc.c.o
+[ 88%] Building C object CMakeFiles/etherdog_core.dir/src/cjson/cJSON.c.o
+[ 92%] Linking C static library libetherdog_core.a
+[ 92%] Built target etherdog_core
+[ 96%] Building C object CMakeFiles/etherdog.dir/src/main.c.o
+[100%] Linking C executable etherdog
+[100%] Built target etherdog
+[0;32m[SUCCESS][0m EtherDOG installed to /home/amine/softplc/openplc-runtime/build/etherdog
+[0;34m[INFO][0m Systemd detected. Installing OpenPLC Runtime service...
+[0;34m[INFO][0m Installing OpenPLC Runtime systemd service...
+[0;34m[INFO][0m Enabling and starting OpenPLC Runtime service...
+Created symlink '/etc/systemd/system/multi-user.target.wants/openplc-runtime.service' → '/etc/systemd/system/openplc-runtime.service'.
+[0;32m[SUCCESS][0m OpenPLC Runtime service installed and started
+
+OpenPLC Runtime v4 is ready to use.
+
+The OpenPLC Runtime service has been installed and started.
+The runtime will automatically start on system boot.
+
+Useful commands:
+  sudo systemctl status openplc-runtime   - Check service status
+  sudo systemctl stop openplc-runtime     - Stop the service
+  sudo systemctl start openplc-runtime    - Start the service
+  sudo systemctl restart openplc-runtime  - Restart the service
+  sudo journalctl -u openplc-runtime -f   - View service logs

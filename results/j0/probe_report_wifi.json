@@ -1,0 +1,27 @@
+{
+  "host": "10.215.233.105",
+  "port": 502,
+  "link": "wifi",
+  "started_at_utc": "2026-12-11T22:34:55Z",
+  "client_platform": "Windows 11 / Python 3.12.10",
+  "heartbeat": {
+    "window_s": 10.012638700001844,
+    "count_delta": 1001,
+    "estimated_period_ms": 10.002636063937906
+  },
+  "echo_values_checked": [
+    0,
+    4660,
+    42405,
+    65535
+  ],
+  "rtt": {
+    "samples": 2000,
+    "min_us": 2733.3,
+    "median_us": 4354.9,
+    "mean_us": 5829.0919,
+    "stdev_us": 2951.632888573517,
+    "p99_us": 15791.2,
+    "max_us": 24810.2
+  }
+}

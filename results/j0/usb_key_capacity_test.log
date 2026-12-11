@@ -1,0 +1,20 @@
+files=93 x 1 GiB
+W 10/93 75 MB/s
+W 20/93 75 MB/s
+W 30/93 75 MB/s
+W 40/93 75 MB/s
+W 50/93 75 MB/s
+W 60/93 75 MB/s
+W 70/93 75 MB/s
+W 80/93 75 MB/s
+W 90/93 75 MB/s
+R 10/93 bad=0
+R 20/93 bad=0
+R 30/93 bad=0
+R 40/93 bad=0
+R 50/93 bad=0
+R 60/93 bad=0
+R 70/93 bad=0
+R 80/93 bad=0
+R 90/93 bad=0
+RESULT written_GiB=93 bad_MiB=0 write=75 MB/s read=128 MB/s

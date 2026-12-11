@@ -1,0 +1,61 @@
+
+## date (UTC)
+2026-12-11T19:43:33Z
+
+## model
+Raspberry Pi 5 Model B Rev 1.1
+
+## os
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+VERSION_CODENAME=trixie
+
+## raspberry pi os
+Raspberry Pi reference 2026-12-11
+
+## boot device
+/dev/sda2
+loop0                       2G
+sda   usb    Speed Line 117.2G
+zram0                       2G
+
+## kernel
+Linux amine 6.18.65+rpt-rpi-2712 #1 SMP PREEMPT Debian 1:6.18.65-1+rpt1 (2026-11-27) aarch64 GNU/Linux
+
+## preemption model
+PREEMPT
+
+## kernel cmdline
+reboot=w coherent_pool=1M 8250.nr_uarts=1 pci=pcie_bus_safe cgroup_disable=memory numa_policy=interleave nvme.max_host_mem_size_mb=32  numa=fake=8 system_heap.max_order=0 smsc95xx.macaddr=2C:CF:67:E3:E6:3D vc_mem.mem_base=0x3fc00000 vc_mem.mem_size=0x40000000  console=ttyAMA10,115200 console=tty1 root=PARTUUID=434b8c0b-02 rootfstype=ext4 fsck.repair=yes rootwait quiet splash plymouth.ignore-serial-consoles ds=nocloud;i=rpi-imager-1797009764436 cfg80211.ieee80211_regdom=FR
+
+## cpu governors
+      4 ondemand
+
+## cpu freq (kHz)
+2400000 2400000 2400000 2400000 
+
+## temperature
+temp=46.1'C
+
+## throttling
+throttled=0x0
+
+## isolated cpus
+
+
+
+## rt throttling
+950000
+1000000
+
+## network
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+eth0             DOWN           
+wlan0            UP             10.215.233.105/24 fe80::2ecf:67ff:fee3:e63e/64 
+
+## openplc service
+not-found
+not installed
+inactive
+
+## load average
+1.06 1.82 2.06 1/345 29354
