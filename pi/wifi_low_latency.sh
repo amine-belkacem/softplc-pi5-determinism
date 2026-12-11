@@ -20,9 +20,11 @@ connection="$(nmcli -t -f NAME,DEVICE connection show --active | awk -F: -v dev=
 sudo nmcli connection modify "$connection" 802-11-wireless.powersave "$NM_POWERSAVE_DISABLE"
 echo "Profile '$connection': power saving disabled (kept across reboots)"
 
-if command -v iw >/dev/null 2>&1; then
-    sudo iw dev "$IFACE" set power_save off
-    echo "Now: $(iw dev "$IFACE" get power_save)"
+# iw lives in /usr/sbin, which is not on a normal user's PATH on Raspberry Pi OS.
+IW="$(PATH="$PATH:/usr/sbin:/sbin" command -v iw || true)"
+if [[ -n "$IW" ]]; then
+    sudo "$IW" dev "$IFACE" set power_save off
+    echo "Now: $("$IW" dev "$IFACE" get power_save)"
 else
     echo "iw not installed: the setting applies at the next reconnection (sudo nmcli connection up '$connection')"
 fi

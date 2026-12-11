@@ -42,6 +42,11 @@ readonly SUDO_KEEPALIVE=$!
 trap 'kill "$SUDO_KEEPALIVE" 2>/dev/null' EXIT
 
 mkdir -p "$LOG_DIR"
+# Wi-Fi power saving off for this session too (the profile keeps it off
+# after a reboot). Harmless on the cable.
+if ip link show wlan0 >/dev/null 2>&1; then
+    bash "${LAB_DIR}/pi/wifi_low_latency.sh" wlan0 || echo "WARNING: Wi-Fi power saving left as it is"
+fi
 bash "${LAB_DIR}/pi/collect_system_info.sh" > "${LOG_DIR}/pi_system_before_install.txt"
 echo "System snapshot saved to ${LOG_DIR}/pi_system_before_install.txt"
 
