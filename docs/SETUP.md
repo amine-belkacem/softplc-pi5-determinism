@@ -151,10 +151,14 @@ first one with the credentials given. They live on the Pi, I choose them and
 keep them out of the repository and out of the shell history:
 
 ```powershell
-$env:OPENPLC_USER = Read-Host "Runtime user"
-$env:OPENPLC_PASSWORD = Read-Host "Runtime password" -MaskInput
-openplc-cli upload plc/heartbeat --target "OpenPLC Runtime v4" --host <Pi address> --create-user --yes
+powershell -ExecutionPolicy Bypass -File tools/upload_plc.ps1 -Project plc/heartbeat -PiHost <Pi address> -CreateUser
 ```
+
+The script asks for the user and the password (masked, typed twice), passes
+them to `openplc-cli upload` through `OPENPLC_USER` / `OPENPLC_PASSWORD` and
+removes both variables when the upload ends, even on failure. It works in
+Windows PowerShell 5.1, where `Read-Host -MaskInput` does not exist. Drop
+`-CreateUser` once the account exists.
 
 The runtime compiles the bundle on the Pi, then the PLC is started from the
 editor (Play) or with `openplc-cli debug start`.
