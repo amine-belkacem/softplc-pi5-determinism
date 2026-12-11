@@ -124,6 +124,46 @@ class TankParams:
 
 
 @dataclass(frozen=True)
+class SortingParams:
+    """Sorting station after the check sensor.
+
+    In-flight liquid: when the filling sensor reads the set point, the sensor
+    lag hides rate x sensor_tau and the closing valve still lets
+    rate x valve_tau through, so a good bottle ends at
+    0.125 m/s x (0.030 + 0.020) s = 6.25 mm above the set point. The PLC
+    compares the check level with set point + in-flight, like a real filler.
+    Against the bare set point, every good bottle would be rejected.
+
+    Tolerance: 4 mm, the recipe tolerance already used for sensor fouling.
+    Normal bottles stay within about 2 mm of the target (3000 simulated), and
+    the averaged check level is known to 0.8 mm / sqrt(30) = 0.15 mm.
+
+    Under-filled bottles come from foam: it lifts the reading of the filling
+    sensor, the valve closes early and the bottle lacks about that height.
+    """
+
+    distance_gate_m: float = 0.30  # check station to sorting gate
+    distance_exit_m: float = 0.30  # gate to the good exit
+    cylinder: CylinderParams = field(
+        default_factory=lambda: CylinderParams(stroke_m=0.100, switch_extended_m=0.099)
+    )
+    push_off_m: float = 0.060  # rod travel that pushes the bottle off the belt
+    in_flight_m: float = 0.00625
+    tolerance_m: float = 0.004
+    foam_prob: float = 0.0  # share of bottles with foam (0.05 in the F3 campaign)
+    foam_min_m: float = 0.008  # at least twice the tolerance: clearly bad
+    foam_max_m: float = 0.040
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.foam_prob <= 1.0:
+            raise ValueError(f"foam_prob must be in [0, 1], got {self.foam_prob}")
+        if not 0.0 <= self.foam_min_m <= self.foam_max_m:
+            raise ValueError("foam heights must satisfy 0 <= min <= max")
+        if not 0.0 < self.push_off_m < self.cylinder.switch_extended_m:
+            raise ValueError("the bottle must leave the belt before the extended switch")
+
+
+@dataclass(frozen=True)
 class LineParams:
     conveyor: ConveyorParams = field(default_factory=ConveyorParams)
     cylinder: CylinderParams = field(default_factory=CylinderParams)
@@ -133,6 +173,8 @@ class LineParams:
     # None keeps the line exactly as plc-drift-twin generated it before the tank
     # existed (same columns, same numbers). Pass TankParams() to add the tank.
     tank: TankParams | None = None
+    # Same rule for the sorting station: None means no station and no new column.
+    sorting: SortingParams | None = None
     noisy: bool = True  # False: no noise, no nuisance, mean dead time
 
     def noise_free(self) -> LineParams:

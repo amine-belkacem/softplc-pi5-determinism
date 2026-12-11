@@ -43,6 +43,14 @@ jobs:
             echo "ECHEC: the falsified PI test passed"; exit 1
           fi
           echo "OK: the falsified PI expectation is caught"
+      - name: A wrong hand-computed bottle level must make the tests fail
+        run: |
+          sed 's/^HAND_GOOD_LEVEL_M = 0.206250$/HAND_GOOD_LEVEL_M = 0.207250/' tests/test_plant_sorting.py > /tmp/test_sorting_falsified.py
+          grep -q 0.207250 /tmp/test_sorting_falsified.py || { echo "ECHEC: sed did not falsify anything"; exit 1; }
+          if python -m pytest -q -p no:cacheprovider /tmp/test_sorting_falsified.py -k good_bottle; then
+            echo "ECHEC: the falsified sorting test passed"; exit 1
+          fi
+          echo "OK: the falsified sorting expectation is caught"
 
   plc:
     runs-on: ubuntu-latest

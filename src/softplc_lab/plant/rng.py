@@ -40,6 +40,8 @@ class Stream:
     RECIPE = 8  # recipe change event
     STOP = 9  # line stop / restart event
     TANK_NOISE = 10  # buffer tank level sensor, every scan
+    FOAM_EVENT = 11  # foam on this bottle or not
+    FOAM_HEIGHT = 12  # how high the foam is
 
 
 def _mix(z: np.ndarray) -> np.ndarray:

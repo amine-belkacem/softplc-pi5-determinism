@@ -29,7 +29,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import rng, tank
+from . import cylinder, rng, tank
 from .drift import DriftKind, LineSpec, health_fraction
 from .params import LineParams
 
@@ -42,6 +42,11 @@ class Phase:
     UNCLAMP = 4
     TRANSFER_OUT = 5
     CHECK = 6
+    # Sorting station, only when LineParams.sorting is set
+    TO_GATE = 7
+    EJECT = 8
+    EJECT_BACK = 9
+    TO_EXIT = 10
 
 
 FEATURE_COLUMNS = (
@@ -89,6 +94,21 @@ TANK_TRUTH_COLUMNS = (
 
 TANK_COLUMNS = TANK_FEATURE_COLUMNS + TANK_TRUTH_COLUMNS
 
+# Only present when LineParams.sorting is set.
+SORTING_FEATURE_COLUMNS = (
+    "s1_check_level_m",  # check sensor, mean at the check station, PLC-measured
+    "s2_rejected",  # 1 if the PLC decided to reject the bottle
+)
+
+SORTING_TRUTH_COLUMNS = (
+    "true_level_m",  # liquid level in the finished bottle
+    "true_bad",  # 1 if that level is outside the tolerance
+    "true_in_bin",  # 1 if the bottle physically fell into the reject bin
+    "foam_m",  # false height the filling sensor read because of foam
+)
+
+SORTING_COLUMNS = SORTING_FEATURE_COLUMNS + SORTING_TRUTH_COLUMNS
+
 
 @dataclass(frozen=True)
 class BatchResult:
@@ -127,10 +147,17 @@ class _BatchLine:
 
         max_cycles = int(self.target.max()) if n else 0
         self.tank = params.tank
-        columns = COLUMNS + (TANK_COLUMNS if self.tank is not None else ())
+        self.sorting = params.sorting
+        columns = (
+            COLUMNS
+            + (TANK_COLUMNS if self.tank is not None else ())
+            + (SORTING_COLUMNS if self.sorting is not None else ())
+        )
         self.out = {c: np.full((n, max_cycles), np.nan, dtype=np.float32) for c in columns}
         if self.tank is not None:
             self._init_tank()
+        if self.sorting is not None:
+            self._init_sorting()
 
         z = np.zeros(n)
         zi = np.zeros(n, dtype=np.int64)
@@ -156,7 +183,8 @@ class _BatchLine:
         self.cyl_mult = np.ones(n)
         self.conv_mult = np.ones(n)
         self.valve_mult = np.ones(n)
-        self.offset1 = z.copy()
+        self.offset1 = z.copy()  # total false height read by the filling sensor
+        self.drift_offset1 = z.copy()  # the part of it due to sensor fouling
         self.sigma1 = np.full(n, params.fill.sensor_sigma_m)
         self.pressure_dev = z.copy()
         self.pressure = np.full(n, params.nuisances.pressure_pa)
@@ -217,10 +245,14 @@ class _BatchLine:
         )
         self.valve_mult[idx] = np.where(kind == DriftKind.VALVE_FLOW, 1.0 + (sev - 1.0) * f, 1.0)
         fouling = kind == DriftKind.SENSOR_FOULING
-        self.offset1[idx] = np.where(fouling, sev * f, 0.0)
+        self.drift_offset1[idx] = np.where(fouling, sev * f, 0.0)
+        self.offset1[idx] = self.drift_offset1[idx]
         self.sigma1[idx] = p.fill.sensor_sigma_m * np.where(
             fouling, 1.0 + nz.sensor_fouling_noise_gain * f, 1.0
         )
+
+        if self.sorting is not None:
+            self._start_sorting(idx, seed, c)
 
         if p.noisy:
             phi = math.exp(-1.0 / nz.pressure_tau_cycles)
@@ -298,7 +330,7 @@ class _BatchLine:
             "cylinder_mult": self.cyl_mult[idx],
             "conveyor_mult": self.conv_mult[idx],
             "valve_mult": self.valve_mult[idx],
-            "sensor_offset_m": self.offset1[idx],
+            "sensor_offset_m": self.drift_offset1[idx],
             "sensor_sigma_m": self.sigma1[idx],
             "pressure_pa": self.pressure[idx],
             "setpoint_m": sp,
@@ -320,6 +352,19 @@ class _BatchLine:
                     "tank_dry_s": self.tk_dry_s[idx],
                 }
             )
+        if self.sorting is not None:
+            level = self.level[idx]
+            target = sp + self.sorting.in_flight_m
+            values.update(
+                {
+                    "s1_check_level_m": mean2,
+                    "s2_rejected": self.so_reject[idx],
+                    "true_level_m": level,
+                    "true_bad": np.abs(level - target) > self.sorting.tolerance_m,
+                    "true_in_bin": self.so_in_bin[idx],
+                    "foam_m": self.so_foam[idx],
+                }
+            )
         for name, v in values.items():
             self.out[name][idx, c] = v
 
@@ -339,7 +384,12 @@ class _BatchLine:
 
         # 1. Physics over one scan, with the outputs set by the previous scan.
         cv = p.conveyor
-        conv_on = act & ((ph == Phase.TRANSFER_IN) | (ph == Phase.TRANSFER_OUT))
+        conv_on = act & (
+            (ph == Phase.TRANSFER_IN)
+            | (ph == Phase.TRANSFER_OUT)
+            | (ph == Phase.TO_GATE)
+            | (ph == Phase.TO_EXIT)
+        )
         slip = np.where(ph == Phase.TRANSFER_IN, self.slip_in, self.slip_out)
         v_target = cv.free_speed_m_s * (1.0 - cv.load_ratio * self.conv_mult) * slip
         v_ss = np.where(conv_on, np.maximum(v_target, 0.0), 0.0)
@@ -350,30 +400,22 @@ class _BatchLine:
 
         cy = p.cylinder
         extend = (ph == Phase.CLAMP) | (ph == Phase.FILL) | (ph == Phase.SETTLE)
-        direction = np.where(extend, 1.0, -1.0)
         active = np.clip(self.since_cmd + dt - self.dead_time, 0.0, dt)
         self.since_cmd += dt
-        area = cy.piston_area_m2 * np.where(extend, 1.0, cy.rod_side_ratio)
         dry = cy.coulomb_n * self.coulomb * (1.0 + 0.5 * (self.cyl_mult - 1.0))
-        force = np.maximum(area * self.pressure - dry, 0.0)
-        in_cushion = np.where(
-            extend, self.cyl_x >= cy.stroke_m - cy.cushion_m, self.cyl_x <= cy.cushion_m
+        x_prev = self.cyl_x
+        self.cyl_x, self.cyl_v = cylinder.advance(
+            self.cyl_x,
+            self.cyl_v,
+            extend,
+            active,
+            self.pressure,
+            dry,
+            self.cyl_mult * self.warmup,
+            cy,
         )
-        damping = (
-            cy.viscous_n_s_m
-            * self.cyl_mult
-            * self.warmup
-            * np.where(in_cushion, cy.cushion_factor, 1.0)
-        )
-        v_cyl_ss = direction * force / damping
-        k = damping / cy.mass_kg
-        ac = np.exp(-active * k)
-        x_prev = self.cyl_x.copy()
-        self.cyl_x += v_cyl_ss * active + (self.cyl_v - v_cyl_ss) * (1.0 - ac) / k
-        self.cyl_v = v_cyl_ss + (self.cyl_v - v_cyl_ss) * ac
-        at_end = (self.cyl_x >= cy.stroke_m) | (self.cyl_x <= 0.0)
-        self.cyl_x = np.clip(self.cyl_x, 0.0, cy.stroke_m)
-        self.cyl_v = np.where(at_end, 0.0, self.cyl_v)
+        if self.sorting is not None:
+            self._eject_physics(dt)
 
         fl = p.fill
         cmd = np.where(act & (ph == Phase.FILL), 1.0, 0.0)
@@ -481,7 +523,11 @@ class _BatchLine:
         w = m.astype(np.float64)
         self.ck_n += w
         self.ck_s += w * y2
-        self._finish_cycle(m & (self.scan >= pl.check_scans))
+        checked = m & (self.scan >= pl.check_scans)
+        if self.sorting is None:
+            self._finish_cycle(checked)
+        else:
+            self._sorting_plc_scan(act, ph, checked, sp, timeout)
 
     def _leave(self, m, timed_out, next_phase: int, reset_cmd: bool = False) -> None:
         if timed_out is not None:
@@ -553,6 +599,83 @@ class _BatchLine:
         self.tk_n += w
         self.tk_y_sum += w * y
         self.tk_u_sum += w * self.tk_cmd
+
+    # -- sorting station (only when LineParams.sorting is set) ---------------
+
+    def _init_sorting(self) -> None:
+        n = self.n
+        self.so_x = np.zeros(n)
+        self.so_v = np.zeros(n)
+        self.so_since_cmd = np.full(n, 1e9)  # long ago: at rest, retracted
+        self.so_reject = np.zeros(n, dtype=bool)
+        self.so_in_bin = np.zeros(n, dtype=bool)
+        self.so_foam = np.zeros(n)
+
+    def _start_sorting(self, idx: np.ndarray, seed: np.ndarray, c: np.ndarray) -> None:
+        """New bottle: clear the decision, draw the foam that fools the filling sensor."""
+        so = self.sorting
+        self.so_reject[idx] = False
+        self.so_in_bin[idx] = False
+        foamy = rng.uniform(seed, c, 0, rng.Stream.FOAM_EVENT) < so.foam_prob
+        height = so.foam_min_m + (so.foam_max_m - so.foam_min_m) * rng.uniform(
+            seed, c, 0, rng.Stream.FOAM_HEIGHT
+        )
+        self.so_foam[idx] = np.where(foamy, height, 0.0)
+        self.offset1[idx] += self.so_foam[idx]
+
+    def _eject_physics(self, dt: float) -> None:
+        so = self.sorting
+        cy = so.cylinder
+        extend = self.phase == Phase.EJECT
+        active = np.clip(self.so_since_cmd + dt - cy.dead_time_s, 0.0, dt)
+        self.so_since_cmd += dt
+        self.so_x, self.so_v = cylinder.advance(
+            self.so_x,
+            self.so_v,
+            extend,
+            active,
+            self.pressure,
+            np.full(self.n, cy.coulomb_n),
+            np.ones(self.n),
+            cy,
+        )
+        self.so_in_bin |= extend & (self.so_x >= so.push_off_m)
+
+    def _sorting_plc_scan(self, act, ph, checked, sp, timeout) -> None:
+        so = self.sorting
+        cv = self.p.conveyor
+        cy = so.cylinder
+
+        # Decision: the averaged check level against what a good bottle holds.
+        with np.errstate(invalid="ignore", divide="ignore"):
+            measured = self.ck_s / self.ck_n
+        bad = np.abs(measured - (sp + so.in_flight_m)) > so.tolerance_m
+        self.so_reject = np.where(checked, bad, self.so_reject)
+        self._leave(checked, None, Phase.TO_GATE)
+
+        gate = cv.distance_in_m + cv.distance_out_m + so.distance_gate_m
+        m = act & (ph == Phase.TO_GATE)
+        hit = m & (self.pos >= gate)
+        self._leave(hit & self.so_reject, None, Phase.EJECT)
+        self.so_since_cmd = np.where(hit & self.so_reject, 0.0, self.so_since_cmd)
+        self._leave(hit & ~self.so_reject, None, Phase.TO_EXIT)
+        late = m & timeout & ~hit
+
+        m = act & (ph == Phase.EJECT)
+        hit = m & (self.so_x >= cy.switch_extended_m)
+        self._leave(m & (hit | timeout), m & timeout & ~hit, Phase.EJECT_BACK)
+        self.so_since_cmd = np.where(m & (hit | timeout), 0.0, self.so_since_cmd)
+
+        m = act & (ph == Phase.EJECT_BACK)
+        back = m & (self.so_x <= cy.switch_retracted_m)
+        late |= m & timeout & ~back
+
+        m = act & (ph == Phase.TO_EXIT)
+        out = m & (self.pos >= gate + so.distance_exit_m)
+        late |= m & timeout & ~out
+
+        self.timed_out |= late
+        self._finish_cycle(back | out | late)
 
     def run(self) -> BatchResult:
         while not self.done.all():

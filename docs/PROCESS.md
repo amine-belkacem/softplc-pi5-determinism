@@ -12,6 +12,37 @@ reads the recipe set point, settle, unclamp, transfer out, check the level
 with an independent sensor. The sequence is all on/off. Details and
 parameter values: `plant/params.py`.
 
+## Sorting station (J1, from the original specification)
+
+Off by default (`LineParams.sorting = None`), pass `SortingParams()` to add it.
+With it off, every output column is bit-identical to the previous commit.
+
+After the check sensor the conveyor brings the bottle to the gate. A bad
+bottle is pushed into the reject bin by a second cylinder; a good one goes on
+to the exit. One bottle is on the line at a time, so a cycle takes 6.8 s for a
+good bottle and 7.5 s for a rejected one, against 5.4 s without the station
+(noise-free).
+
+**How the PLC decides.** It averages the check sensor over 30 scans and
+compares it with *set point + in-flight liquid*, tolerance 4 mm. The in-flight
+part is what still flows after the sensor has read the set point: 0.125 m/s x
+(30 ms sensor lag + 20 ms valve closing) = 6.25 mm. It is larger than the
+tolerance: compared with the bare set point, every good bottle would be
+rejected.
+
+**Where bad bottles come from.** Foam on the liquid lifts the reading of the
+filling sensor, the valve closes early and the bottle ends up short by that
+height (8 to 40 mm, `foam_prob` = 0 by default, 0.05 for campaign F3).
+
+**What is simplified.**
+
+- The pusher is assumed wide enough: the bottle still coasts a few centimetres
+  after the gate sensor and the model does not let the cylinder miss it.
+- The reject cylinder has no friction spread and no wear.
+- Later bottles are not bit-identical to a run without the station: the belt
+  starts with another residual speed, which can move the arrival by one scan
+  and shift the sensor noise. The noise-free durations are the same.
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why
