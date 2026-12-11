@@ -65,7 +65,7 @@ Modbus table: holding register, function code 16.
 ## Why it is wired this way
 
 - **Life counters in both directions.** When the link drops, the OpenPLC
-  v4.3.2 Modbus client keeps the last value it read by default. Frozen inputs
+  v4.4.1 Modbus client keeps the last value it read by default. Frozen inputs
   look healthy, so the PLC can only notice through `SIM_ALIVE` standing still.
   The simulator watches `PLC_ALIVE` for the same reason.
 - **Safety contacts are normally closed** (`ESTOP_OK`, `MOTOR_OK`,

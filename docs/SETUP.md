@@ -103,8 +103,8 @@ What it does, in order:
    (it refuses to run on another distribution, to protect the other
    projects' system if the wrong medium was booted);
 2. saves `results/j0/pi_system_before_install.txt` (kernel, governor, clocks...);
-3. clones `Autonomy-Logic/openplc-runtime` and checks out **v4.3.2**, then
-   refuses to continue if the tag does not resolve to commit `9fb5e1a`;
+3. clones `Autonomy-Logic/openplc-runtime` and checks out **v4.4.1**, then
+   refuses to continue if the tag does not resolve to commit `fe0ccce`;
 4. runs upstream `sudo ./install.sh --native` (source build, log in
    `results/j0/openplc_install.log`);
 5. **disables the upstream systemd service**, which is installed with

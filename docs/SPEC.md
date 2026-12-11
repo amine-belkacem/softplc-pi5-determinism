@@ -126,7 +126,7 @@ asked for and the pump command that was applied, since the clamp can cut it.
         J0-J4: home Wi-Fi   |   from J5: direct Ethernet cable
 ┌──────────────────────────────┴───────── Raspberry Pi 5 ─────┐
 │  Raspberry Pi OS Lite 64-bit, on its own boot medium        │
-│  OpenPLC Runtime v4.3.2 (source build, pinned 9fb5e1a)      │
+│  OpenPLC Runtime v4.4.1 (source build, pinned fe0ccce)      │
 │   ├─ Modbus master plugin: polls the simulator              │
 │   ├─ Modbus slave plugin :502  (probe, measurements)        │
 │   └─ OPC UA plugin :4840       (SCADA)                      │
@@ -160,10 +160,10 @@ replayed with STruC++.
 
 | Topic | Choice | Rejected, and why |
 |---|---|---|
-| Soft-PLC | OpenPLC Runtime **v4.3.2**, source build, pinned commit | OpenPLC v3: archived in April 2026 with an end-of-life notice. CODESYS Control for Raspberry Pi: paid licence, 2 h demo, closed source, cannot be instrumented. |
+| Soft-PLC | OpenPLC Runtime **v4.4.1**, source build, pinned commit, with OpenPLC Editor 4.4.1 (same version on both sides) | OpenPLC v3: archived in April 2026 with an end-of-life notice. CODESYS Control for Raspberry Pi: paid licence, 2 h demo, closed source, cannot be instrumented. |
 | ST toolchain | STruC++ 0.8.0, which also runs ST unit tests without a PLC (CI) | testing the program only on the target: no regression tests at every push |
 | Modbus direction | the PLC is the master and polls the simulator | simulator writing into the PLC: easier to measure, but not how a line is wired (a PLC polls its remote I/O) |
-| Modbus library | pymodbus 3.11.2, the version the OpenPLC v4.3.2 plugins pin | 3.12+: datastore rewrite in progress |
+| Modbus library | pymodbus 3.11.2, the version the OpenPLC v4.4.1 plugins pin | 3.12+: datastore rewrite in progress |
 | Plant physics | one numpy model advancing N lines per scan, exact zero-order-hold updates | Euler: the cylinder time constant (about 2 ms) is shorter than the 10 ms step and Euler diverges |
 | Live view and online demo | one HTML page with inline SVG, no framework, hosted as static files | remote access to the running bench: exposes the Pi and breaks as soon as it is switched off; 3D: weeks of work that show nothing more about the control |
 | SCADA | FUXA (open source, web, Modbus and OPC UA, alarms, history) | Node-RED Dashboard: not read as a SCADA; home-made: weeks to redo alarm handling worse |
@@ -275,3 +275,4 @@ purpose and may be amended once that specification exists.
 | A4 | 2026-12-11 | me | online demo that replays a recorded run (F12); recorded at J4, published at J8 because nothing goes public earlier | accepted, to do at J4 and J8 |
 | A5 | 2026-12-11 | plc-drift-twin, LLM-written PLC code | real-time drifts (F13), read-only OPC UA account (F14), replay of recorded inputs on another ST program (F16) | accepted, to do at J1 (F13), J2 (F16) and J4 (F14) |
 | A6 | 2026-12-11 | ics-stealthy-attack-bench | F15 made precise before being coded (one call per scan with the three sensors, commands in force, state, per-line parameters, damage ground truth); watermark input on the pump command (F17) | accepted, to do at J1 |
+| A7 | 2026-12-11 | me | OpenPLC Runtime v4.3.2 -> v4.4.1 (fe0ccce) before the first install, to match OpenPLC Editor 4.4.1. Checked unchanged: pymodbus 3.11.2, the Modbus client keeping the last value, the relative sleep of the master. New: a dispatcher thread wakes the tasks, and finer scan statistics (wake latency, dispatch delay). | done |

@@ -13,8 +13,8 @@
 set -euo pipefail
 
 readonly RUNTIME_REPO="https://github.com/Autonomy-Logic/openplc-runtime.git"
-readonly RUNTIME_TAG="v4.3.2"
-readonly RUNTIME_COMMIT="9fb5e1a29b574806f5aea3a4e78202c7a5d658ee"
+readonly RUNTIME_TAG="v4.4.1"
+readonly RUNTIME_COMMIT="fe0ccceb95406c3ad35ad9aa6490966b8cd09be7"
 readonly INSTALL_DIR="${HOME}/softplc/openplc-runtime"
 readonly LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly LOG_DIR="${LAB_DIR}/results/j0"
