@@ -19,6 +19,7 @@ from enum import Enum
 import numpy as np
 
 from . import io_map as io
+from .plant import falsify
 from .plant.drift import LineSpec
 from .plant.line import Commands, _BatchLine
 from .plant.params import LineParams, SortingParams, TankParams
@@ -121,8 +122,8 @@ class Fault:
 class _Plant(_BatchLine):
     """The batch physics, where an open valve may find no bottle under it.
 
-    It also keeps running totals of the damage (spilled liquid, tank overflow,
-    tank run dry) for the traces. They only read the physics, never change it.
+    It also counts the liquid spilled outside a bottle, for the traces. That
+    only reads the physics, never changes it.
     """
 
     def __init__(self, *args, **kwargs) -> None:
@@ -131,8 +132,6 @@ class _Plant(_BatchLine):
         # not draw it from the tank (it never did in the batch), so it is the
         # liquid lost, not a tank balance.
         self.spilled_m = 0.0
-        self.overflow_m3 = 0.0  # tank overflow since the start
-        self.dry_now = False  # the tank could not give the whole draw this step
 
     def _into_bottle(self, rise: np.ndarray) -> np.ndarray:
         d = self.p.conveyor.distance_in_m
@@ -141,13 +140,6 @@ class _Plant(_BatchLine):
         self.spilled_m += float(rise[0] - into[0])
         return into
 
-    def _tank_physics(self, rise: np.ndarray, pump: np.ndarray, act: np.ndarray, dt: float) -> np.ndarray:
-        overflow, dry = float(self.tk_overflow[0]), float(self.tk_dry_s[0])
-        supplied = super()._tank_physics(rise, pump, act, dt)
-        # The per-cycle sums are reset between bottles: keep the increments.
-        self.overflow_m3 += float(self.tk_overflow[0]) - overflow
-        self.dry_now = float(self.tk_dry_s[0]) > dry
-        return supplied
 
 
 class LiveLine:
@@ -158,6 +150,7 @@ class LiveLine:
         spec: LineSpec,
         params: LineParams | None = None,
         faults: Iterable[Fault] = (),
+        sensor_hook: falsify.SensorHook | None = None,
     ) -> None:
         params = params or LineParams()
         # The PLC program always drives the whole line, tank and gate included.
@@ -169,6 +162,9 @@ class LiveLine:
         # The batch engine stores one record per cycle; nothing is stored here.
         self._plant = _Plant([replace(spec, n_cycles=1)], self.params)
         self.faults = tuple(faults)
+        # F15: what the PLC receives instead of the three measured values.
+        self.sensor_hook = sensor_hook
+        self.true_readings: tuple[float, float, float] | None = None
         self.operator = Operator()
         self.scans = 0
         self.good = 0
@@ -204,9 +200,18 @@ class LiveLine:
     def tank_level_m(self) -> float:
         return float(self._plant.tk_level[0])
 
+    def active_faults(self) -> list[Fault]:
+        """Faults in force during the coming step. Counted in whole steps:
+        0.1 + 0.2 is not 0.3 in floating point."""
+        k = self.scans
+
+        def step(t: float) -> float:
+            return t if math.isinf(t) else round(t / self._dt)
+
+        return [f for f in self.faults if step(f.start_s) <= k < step(f.end_s)]
+
     def _active(self, kind: FaultKind) -> list[Fault]:
-        t = self.time_s
-        return [f for f in self.faults if f.kind is kind and f.start_s <= t < f.end_s]
+        return [f for f in self.active_faults() if f.kind is kind]
 
     def step(self, out: Outputs) -> Inputs:
         """Apply the PLC outputs for one scan and return what its sensors read."""
@@ -236,7 +241,7 @@ class LiveLine:
             one,
         )
         self._move_bottles_out(was_in_bin, blocked)
-        inputs = self._read(tripped, blocked)
+        inputs = self._read(tripped, blocked, out)
         pl.step_in_cycle += 1
         self.scans += 1
         return inputs
@@ -262,7 +267,7 @@ class LiveLine:
             self.good += 1
             self._exit_left = round(EXIT_PULSE_S / self._dt)
 
-    def _read(self, tripped: bool, blocked: bool) -> Inputs:
+    def _read(self, tripped: bool, blocked: bool, out: Outputs) -> Inputs:
         pl = self._plant
         here = not self._gone
         pos = float(pl.pos[0])
@@ -295,8 +300,34 @@ class LiveLine:
             level_check=float(y2[0]) if s3 else float(y2[0] - pl.level[0]),
             level_tank=float(pl.tank_reading(np.ones(1, dtype=bool), self._dt)[0]),
         )
+        if self.sensor_hook is not None:
+            inputs = self._falsify(inputs, out)
         stuck = {f.sensor.lower(): f.value for f in self._active(FaultKind.SENSOR_STUCK)}
         return replace(inputs, **stuck) if stuck else inputs
+
+    def _falsify(self, inputs: Inputs, out: Outputs) -> Inputs:
+        """One hook call per scan with the three values the sensors measure."""
+        one = np.ones(1, dtype=bool)
+        true = falsify.Readings(
+            np.array([inputs.level_fill]), np.array([inputs.level_check]), np.array([inputs.level_tank])
+        )
+        self.true_readings = (inputs.level_fill, inputs.level_check, inputs.level_tank)
+        view = falsify.SensorView(
+            t_s=np.array([(self.scans + 1) * self._dt]),
+            true=true,
+            conveyor=one & out.conveyor_run,
+            valve=one & out.fill_valve,
+            clamp=one & out.clamp_extend,
+            pump=np.array([out.pump_speed]),
+            active=one,
+        )
+        got = falsify.checked(view, self.sensor_hook(view))
+        return replace(
+            inputs,
+            level_fill=float(np.asarray(got.level_fill)[0]),
+            level_check=float(np.asarray(got.level_check)[0]),
+            level_tank=float(np.asarray(got.level_tank)[0]),
+        )
 
 
 def _check_names() -> None:

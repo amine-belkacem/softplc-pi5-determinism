@@ -102,14 +102,19 @@ def sample(sim: Simulator) -> dict:
         eject_x_m=round(float(pl.so_x[0]), _M),
         tank_level_m=round(line.tank_level_m, _M),
         spilled_m=round(pl.spilled_m, _M),
-        overflow_m3=round(pl.overflow_m3, 9),
-        tank_dry=int(pl.dry_now),
+        overflow_m3=round(float(pl.tk_overflow_total[0]), 9),
+        tank_dry=int(pl.tk_dry_now[0]),
         good=line.good,
         rejected=line.rejected,
-        faults=sorted({f.kind.value for f in line.faults if f.start_s <= line.time_s < f.end_s}),
+        faults=sorted({f.kind.value for f in line.active_faults()}),
         link_up=int(sim.link_up),
         watchdog=int(sim.watchdog_tripped),
     )
+    if line.true_readings is not None:  # only with a sensor hook (F15)
+        fill, check, tank = line.true_readings
+        s.update(
+            level_fill_true=round(fill, _M), level_check_true=round(check, _M), level_tank_true=round(tank, _M)
+        )
     ref = sim.reference
     s["mode"] = ref.mode.value if ref else None
     s["phase"] = int(ref.phase) if ref else None

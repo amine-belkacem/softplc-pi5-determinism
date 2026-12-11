@@ -270,7 +270,7 @@ purpose and may be amended once that specification exists.
 | ID | Date | Asked by | Change | Status |
 |---|---|---|---|---|
 | A1 | 2026-11-16 | ics-stealthy-attack-bench, plc-drift-twin | buffer tank, variable-speed pump, PI level loop, features t1-t2, three Modbus signals (tank level, pump command, level set point). Details in `docs/PROCESS.md`. | done (`6a75a01`) |
-| A2 | 2026-11-30 | ics-stealthy-attack-bench | hook to falsify sensor readings in the simulator, and traces sampled every 100 ms | accepted on 2026-12-11, to do at J1, off by default like A1 |
+| A2 | 2026-11-30 | ics-stealthy-attack-bench | hook to falsify sensor readings in the simulator, and traces sampled every 100 ms | done at J1 (`plant/falsify.py`), off by default like A1 |
 | A3 | 2026-12-11 | me | live view of the process in a browser (F11), at J1 instead of waiting for the J4 SCADA | accepted, to do at J1 |
 | A4 | 2026-12-11 | me | online demo that replays a recorded run (F12); recorded at J4, published at J8 because nothing goes public earlier | accepted, to do at J4 and J8 |
 | A5 | 2026-12-11 | plc-drift-twin, LLM-written PLC code | real-time drifts (F13), read-only OPC UA account (F14), replay of recorded inputs on another ST program (F16) | accepted, to do at J1 (F13), J2 (F16) and J4 (F14) |

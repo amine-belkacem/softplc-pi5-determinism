@@ -29,7 +29,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import cylinder, rng, tank
+from . import cylinder, falsify, rng, tank
 from .drift import DriftKind, LineSpec, health_fraction
 from .params import LineParams
 
@@ -67,6 +67,8 @@ class Phase:
     EJECT_BACK = 9
     TO_EXIT = 10
 
+
+TRACE_STEPS = 10  # one trace sample every 10 scans of 10 ms
 
 FEATURE_COLUMNS = (
     "f1_transfer_s",  # entry to filling-station sensor, PLC-measured
@@ -131,10 +133,15 @@ SORTING_COLUMNS = SORTING_FEATURE_COLUMNS + SORTING_TRUTH_COLUMNS
 
 @dataclass(frozen=True)
 class BatchResult:
-    """Per-cycle records, shape (n_lines, max cycles), NaN after each line's end."""
+    """Per-cycle records, shape (n_lines, max cycles), NaN after each line's end.
+
+    ``trace``, only when asked for: 100 ms samples, shape (n_lines, n_samples),
+    NaN once a line has finished.
+    """
 
     specs: tuple[LineSpec, ...]
     columns: dict[str, np.ndarray]
+    trace: dict[str, np.ndarray] | None = None
 
     def line(self, i: int) -> dict[str, np.ndarray]:
         n = self.specs[i].n_cycles
@@ -150,7 +157,19 @@ def _crossing_fraction(prev: np.ndarray, new: np.ndarray, threshold: float | np.
 
 
 class _BatchLine:
-    def __init__(self, specs: Sequence[LineSpec], params: LineParams) -> None:
+    def __init__(
+        self,
+        specs: Sequence[LineSpec],
+        params: LineParams,
+        sensor_hook: falsify.SensorHook | None = None,
+        trace: bool = False,
+    ) -> None:
+        if sensor_hook is not None and params.sorting is None:
+            # The per-bottle truth of F15 (true level, accepted or rejected) is
+            # the sorting station's columns: without it there is no decision.
+            raise ValueError("a sensor hook needs the sorting station (LineParams.sorting)")
+        self.sensor_hook = sensor_hook
+        self._trace: dict[str, list] | None = {} if trace else None
         self.p = params
         self.specs = tuple(specs)
         n = len(self.specs)
@@ -186,6 +205,7 @@ class _BatchLine:
         self.step_in_cycle = zi.copy()
         self.cycle = zi.copy()
         self.done = self.target == 0
+        self.steps = 0  # scans since the start, the same for every line
         self.op_time = z.copy()
         self.cycle_start = z.copy()
         # Physics state
@@ -490,20 +510,44 @@ class _BatchLine:
         ph = self.phase
 
         # 1. Physics over one scan, with the outputs set by the previous scan.
-        moved = self.physics(self.commands(), act)
+        cmd = self.commands()
+        moved = self.physics(cmd, act)
         y1, y1_clean, y2 = self.level_readings()
+        yt = self.tank_reading(act, dt) if self.tank is not None else None
+        self.steps += 1
+
+        # 2. What the PLC receives (F15). y1_clean is ground truth for the
+        # true fill time, so the hook never touches it.
+        true = falsify.Readings(y1, y2, yt if yt is not None else np.full(self.n, np.nan))
+        got = true
+        if self.sensor_hook is not None:
+            view = falsify.SensorView(
+                t_s=np.full(self.n, self.steps * dt),
+                true=true,
+                conveyor=cmd.conveyor,
+                valve=cmd.valve,
+                clamp=cmd.clamp,
+                pump=cmd.pump if cmd.pump is not None else np.full(self.n, np.nan),
+                active=act,
+            )
+            got = falsify.checked(view, self.sensor_hook(view))
+            y1, y2 = np.asarray(got.level_fill, float), np.asarray(got.level_check, float)
+            if yt is not None:
+                yt = np.asarray(got.level_tank, float)
 
         self.step_in_cycle += act
         self.scan += act
         self.op_time += np.where(act, dt, 0.0)
 
-        # 2. One PLC scan. The level loop runs first so that the scan that
+        # 3. One PLC scan. The level loop runs first so that the scan that
         # closes a cycle is counted in that cycle's tank sums.
         if self.tank is not None:
-            self._tank_plc_scan(act, dt)
+            self._tank_plc_scan(act, dt, yt)
         self._plc_scan(act, ph.copy(), moved.pos_prev, moved.cyl_prev, y1, y1_clean, y2)
         # A line that just started a new bottle keeps the reset value.
         self.y1_clean_prev = np.where(self.step_in_cycle == 0, self.offset1, y1_clean)
+        if self._trace is not None and self.steps % TRACE_STEPS == 0:
+            self._trace_sample(cmd, act, true, got)
 
     def _plc_scan(self, act, ph, pos_prev, x_prev, y1, y1_clean, y2) -> None:
         p = self.p
@@ -605,6 +649,8 @@ class _BatchLine:
         self.tk_drawn = np.zeros(n)
         self.tk_overflow = np.zeros(n)
         self.tk_dry_s = np.zeros(n)
+        self.tk_overflow_total = np.zeros(n)
+        self.tk_dry_now = np.zeros(n, dtype=bool)
         self._tank_sums = (
             self.tk_n,
             self.tk_y_sum,
@@ -631,6 +677,9 @@ class _BatchLine:
         self.tk_drawn += w * st.drawn_m3
         self.tk_overflow += w * st.overflow_m3
         self.tk_dry_s += w * st.dry * dt
+        # Running totals for the traces; the per-cycle sums above are reset.
+        self.tk_overflow_total += w * st.overflow_m3
+        self.tk_dry_now = act & st.dry
         return rise * st.delivered_fraction
 
     def tank_reading(self, act: np.ndarray, dt: float) -> np.ndarray:
@@ -645,10 +694,9 @@ class _BatchLine:
         self.tk_scan += act
         return y
 
-    def _tank_plc_scan(self, act: np.ndarray, dt: float) -> None:
-        """Read the tank sensor, run the PI (reference of FB_TankPI), set the pump."""
+    def _tank_plc_scan(self, act: np.ndarray, dt: float, y: np.ndarray) -> None:
+        """Run the PI on the tank reading (reference of FB_TankPI), set the pump."""
         tp = self.tank
-        y = self.tank_reading(act, dt)
         cmd, integral = tank.pi_scan(y, tp.setpoint_m, self.tk_integral, tp, dt)
         self.tk_cmd = np.where(act, cmd, self.tk_cmd)
         self.tk_integral = np.where(act, integral, self.tk_integral)
@@ -735,14 +783,54 @@ class _BatchLine:
         self.timed_out |= late
         self._finish_cycle(back | out | late)
 
+    # -- 100 ms traces (F15) -------------------------------------------------
+
+    def _trace_sample(self, cmd: Commands, act: np.ndarray, true, got) -> None:
+        nan = np.full(self.n, np.nan)
+        row = {
+            "t_s": np.full(self.n, self.steps * self.p.plc.scan_s),
+            "level_fill": got.level_fill,
+            "level_check": got.level_check,
+            "level_tank": got.level_tank,
+            "conveyor": cmd.conveyor,
+            "valve": cmd.valve,
+            "clamp": cmd.clamp,
+            "eject": cmd.eject,
+            "pump": cmd.pump if cmd.pump is not None else nan,
+            "phase": self.phase,
+            "bottle_level_m": self.level,
+            "overflow_m3": self.tk_overflow_total if self.tank is not None else nan,
+            "tank_dry": self.tk_dry_now if self.tank is not None else nan,
+        }
+        if self.sensor_hook is not None:
+            row.update(
+                level_fill_true=true.level_fill,
+                level_check_true=true.level_check,
+                level_tank_true=true.level_tank,
+            )
+        for name, v in row.items():
+            self._trace.setdefault(name, []).append(np.where(act, np.asarray(v, np.float64), np.nan))
+
     def run(self) -> BatchResult:
         while not self.done.all():
             self.step()
-        return BatchResult(specs=self.specs, columns=self.out)
+        trace = None
+        if self._trace is not None:
+            trace = {k: np.stack(v, axis=1) for k, v in self._trace.items()}
+        return BatchResult(specs=self.specs, columns=self.out, trace=trace)
 
 
-def simulate(specs: Sequence[LineSpec], params: LineParams | None = None) -> BatchResult:
-    """Run every line until it has produced its ``n_cycles`` cycles."""
+def simulate(
+    specs: Sequence[LineSpec],
+    params: LineParams | None = None,
+    sensor_hook: falsify.SensorHook | None = None,
+    trace: bool = False,
+) -> BatchResult:
+    """Run every line until it has produced its ``n_cycles`` cycles.
+
+    ``sensor_hook`` (F15) changes what the PLC receives; ``trace`` adds 100 ms
+    samples to the result. Both are off by default and change nothing then.
+    """
     if not specs:
         raise ValueError("at least one line is needed")
-    return _BatchLine(specs, params or LineParams()).run()
+    return _BatchLine(specs, params or LineParams(), sensor_hook, trace).run()

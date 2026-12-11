@@ -61,6 +61,7 @@ drifts included. That is requirement F13 on the simulation side.
 | `MOTOR_TRIP` | the belt coasts to a stop | `MOTOR_OK` = 0 |
 | `EXIT_JAM` | the bottle cannot leave, the next one waits | `S5_GOOD` stays at 1 |
 
+Faults are counted in whole 10 ms steps, like the operator presses.
 Foam (under-filled bottles) belongs to the sorting station. Loss of
 communication belongs to the Modbus server (next section). The emergency stop only opens its
 contact: cutting the outputs is the PLC's job here (requirement F6). On a real
@@ -145,6 +146,45 @@ date and commit. That is the base of the online demo (F12).
 Known simplification: liquid spilled outside a bottle is not drawn from the
 tank. The batch never opens the valve without a bottle, so its numbers do
 not change; the live trace counts the spill as damage.
+
+## Sensor falsification hook (J1, F15)
+
+`plant/falsify.py`. Off by default. A hook is any callable that takes a
+`SensorView` and returns `Readings`:
+
+```python
+from softplc_lab.plant import simulate, falsify
+res = simulate(specs, params, sensor_hook=falsify.Offset("level_check", 0.005), trace=True)
+```
+
+- It is called once per 10 ms scan, after the physics and before any PLC
+  computation, with the three measured values of every line at once
+  (`level_fill`, `level_check`, `level_tank`, noise included), the time, and
+  the commands in force during the scan that just ended. It never sees what
+  the PLC is about to decide. It returns what the PLC receives; the physics
+  keeps the true values. The same hook plugs into the batch engine (N lines)
+  and into the live line (`Simulator(sensor_hook=...)`).
+- To make that one call possible, the batch engine now reads the tank sensor
+  next to the two level sensors instead of inside the level loop. The order of
+  the random draws does not change: every batch output is bit-identical to
+  before (the plant tests check the frozen SHA-256).
+- The noise-free filling level that times the true fill (`true_fill`) is
+  ground truth, so the hook never touches it.
+- A hook needs the sorting station: the per-bottle truth of F15 is its
+  `true_level_m` and `s2_rejected` columns.
+- `simulate(..., trace=True)` adds 100 ms samples (shape lines x samples, NaN
+  once a line is done): readings received, commands, phase, true bottle level,
+  tank overflow since the start, tank dry. With a hook, the true readings come
+  as extra `*_true` columns, in the batch and in the live traces alike.
+- Reference hooks: `Identity`, `Offset` (one value or one per line), `Ramp`,
+  `Replay` (records its own 10 ms samples and plays them back), `Chain`.
+
+Checked in tests/test_falsify.py: identity hook bit-identical to no hook
+(a 1 nm offset is enough to change the fingerprint), 5 mm on the check sensor
+rejects every good bottle while their true level does not move, a known ramp
+to 1e-12 m, a replay equal sample for sample, the three sensors forged in the
+same scan, per-line offsets that leave the other line untouched, and the
+commands the hook sees equal to those applied in the same scan.
 
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 

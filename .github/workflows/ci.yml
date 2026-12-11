@@ -67,6 +67,14 @@ jobs:
             echo "ECHEC: the falsified register test passed"; exit 1
           fi
           echo "OK: the falsified register expectation is caught"
+      - name: A wrong hand-computed forged level must make the tests fail
+        run: |
+          sed 's/^HAND_CHECK_FORGED_M = 0.21125$/HAND_CHECK_FORGED_M = 0.21025/' tests/test_falsify.py > /tmp/test_fz_falsified.py
+          grep -q 0.21025 /tmp/test_fz_falsified.py || { echo "ECHEC: sed did not falsify anything"; exit 1; }
+          if python -m pytest -q -p no:cacheprovider /tmp/test_fz_falsified.py -k known_offset; then
+            echo "ECHEC: the falsified forged-level test passed"; exit 1
+          fi
+          echo "OK: the falsified forged-level expectation is caught"
 
   plc:
     runs-on: ubuntu-latest

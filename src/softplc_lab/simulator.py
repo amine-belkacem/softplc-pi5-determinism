@@ -46,6 +46,7 @@ from pymodbus.server import ModbusTcpServer
 from . import io_map as io
 from . import trace
 from .live import Fault, FaultKind, Inputs, LiveLine, Outputs
+from .plant.falsify import SensorHook
 from .plant.drift import DriftKind, DriftShape, LineSpec
 from .plant.params import LineParams, SortingParams, TankParams
 from .sequence import ReferenceSequence
@@ -240,13 +241,14 @@ class Simulator:
         scenario: Scenario | None = None,
         driver: str = "plc",
         watchdog_s: float = DEFAULT_WATCHDOG_S,
+        sensor_hook: SensorHook | None = None,
     ) -> None:
         if driver not in ("plc", "reference"):
             raise ValueError(f"driver must be 'plc' or 'reference', got {driver!r}")
         self.scenario = scenario or Scenario()
         self.driver = driver
         params = self.scenario.params()
-        self.line = LiveLine(self.scenario.spec(), params, self.scenario.faults)
+        self.line = LiveLine(self.scenario.spec(), params, self.scenario.faults, sensor_hook)
         self.dt = params.plc.scan_s
         self.watchdog_steps = round(watchdog_s / self.dt)
         self.reference = (
