@@ -64,20 +64,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Setup STruC++ (pinned, bump on purpose only)
+      - name: Setup STruC++ (the version OpenPLC Editor 4.4.1 ships, bump on purpose only)
         uses: Autonomy-Logic/setup-strucpp@v1
         with:
-          version: "0.8.0"
+          version: "1.0.0"
       - run: strucpp --version
       - name: Compile the J0 program
         run: |
           mkdir -p build
-          strucpp plc/heartbeat/heartbeat_fb.st plc/heartbeat/heartbeat_main.st -o build/heartbeat.cpp
+          strucpp plc/heartbeat/pous/function-blocks/Heartbeat.st plc/heartbeat/pous/programs/HeartbeatMain.st -o build/heartbeat.cpp
       - name: ST unit tests
-        run: strucpp plc/heartbeat/heartbeat_fb.st --test plc/heartbeat/test_heartbeat.st
+        run: strucpp plc/heartbeat/pous/function-blocks/Heartbeat.st --test plc/heartbeat/tests/test_heartbeat.st
       - name: A wrong expected value must make the ST tests fail
         run: |
-          if strucpp plc/heartbeat/heartbeat_fb.st --test plc/heartbeat/selfcheck_must_fail.st; then
+          if strucpp plc/heartbeat/pous/function-blocks/Heartbeat.st --test plc/heartbeat/tests/selfcheck_must_fail.st; then
             echo "ECHEC: the falsified ST test passed, the runner checks nothing"; exit 1
           fi
           echo "OK: the falsified ST expectation is caught"

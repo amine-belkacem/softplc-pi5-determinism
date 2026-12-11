@@ -136,19 +136,28 @@ rebuild.
 
 ## 5. Load the J0 program
 
-The v4 runtime has no web page: programs are compiled and uploaded by
-OpenPLC Editor v4 on the PC.
+`plc/heartbeat/` is an OpenPLC Editor 4.4.1 project: the program, its
+function block, a 10 ms task and an enabled Modbus TCP server that exposes
+`%QW` at holding registers 0-1023 and `%MW` at 1024-2047. It opens in the
+editor, but it does not need the window: `openplc-cli`, installed with the
+editor, builds and uploads it from a terminal.
 
-1. Install OpenPLC Editor **4.4.1** on the PC, the same version as the runtime
-   (release page of `Autonomy-Logic/openplc-editor`).
-2. New project, one task `MainTask` at **10 ms**, one ST POU with the content
-   of `plc/heartbeat/heartbeat_fb.st` and `plc/heartbeat/heartbeat_main.st`.
-3. Enable the Modbus TCP server (slave) in the project's device settings.
-   *To confirm on the first run:* upstream ships every plugin disabled in
-   `plugins.conf`. If the server does not answer on port 502 after upload,
-   check `plugins.conf` in the runtime directory on the Pi and the runtime log
-   (`sudo journalctl -u openplc-runtime -f`).
-4. Connect the editor to the Pi, upload, start the PLC.
+```powershell
+openplc-cli compile plc/heartbeat --target "OpenPLC Runtime v4" --clean
+```
+
+Upload. A fresh runtime has no account yet; `--create-user` creates the
+first one with the credentials given. They live on the Pi, I choose them and
+keep them out of the repository and out of the shell history:
+
+```powershell
+$env:OPENPLC_USER = Read-Host "Runtime user"
+$env:OPENPLC_PASSWORD = Read-Host "Runtime password" -MaskInput
+openplc-cli upload plc/heartbeat --target "OpenPLC Runtime v4" --host <Pi address> --create-user --yes
+```
+
+The runtime compiles the bundle on the Pi, then the PLC is started from the
+editor (Play) or with `openplc-cli debug start`.
 
 ## 6. Check it from the PC
 

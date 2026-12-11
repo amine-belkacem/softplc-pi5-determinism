@@ -1,10 +1,10 @@
-(* Bring-up function block for J0.
-
-   count    : +1 per scan, wraps 65535 -> 0. Read over Modbus, it proves the
-              task is scanning and gives a rough scan period.
-   echo_out : bitwise NOT of echo_in. A plain copy could be faked by the
-              Modbus layer; NOT can only come from the program itself. *)
 FUNCTION_BLOCK Heartbeat
+  (* Bring-up function block for J0.
+
+     count    : +1 per scan, wraps 65535 -> 0. Read over Modbus, it proves the
+                task is scanning and gives a rough scan period.
+     echo_out : bitwise NOT of echo_in. A plain copy could be faked by the
+                Modbus layer; NOT can only come from the program itself. *)
   VAR_INPUT
     echo_in : WORD;
   END_VAR

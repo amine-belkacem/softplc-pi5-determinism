@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "name": "heartbeat",
+    "type": "plc-project"
+  },
+  "data": {
+    "pous": [],
+    "dataTypes": [],
+    "libraries": [],
+    "configuration": {
+      "resource": {
+        "tasks": [
+          {
+            "name": "MainTask",
+            "triggering": "Cyclic",
+            "interval": "T#10ms",
+            "priority": 0
+          }
+        ],
+        "instances": [
+          {
+            "name": "Inst0",
+            "program": "HeartbeatMain",
+            "task": "MainTask"
+          }
+        ],
+        "globalVariables": []
+      }
+    }
+  }
+}
