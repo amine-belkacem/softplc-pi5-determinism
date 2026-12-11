@@ -44,6 +44,7 @@ from pymodbus.datastore import ModbusDeviceContext, ModbusSequentialDataBlock, M
 from pymodbus.server import ModbusTcpServer
 
 from . import io_map as io
+from . import trace
 from .live import Fault, FaultKind, Inputs, LiveLine, Outputs
 from .plant.drift import DriftKind, DriftShape, LineSpec
 from .plant.params import LineParams, SortingParams, TankParams
@@ -273,6 +274,11 @@ class Simulator:
         self._still_steps = 0
         self._tripped = False
         self._on_link_change = None  # set by start(): restarts or stops the server
+        # 100 ms trace (trace.py). Kept in memory for the live view, and written
+        # line by line when a file is given.
+        self.scenario_name = ""
+        self.samples: list[dict] = []
+        self._trace_file = None
 
     # -- datastore access --------------------------------------------------------
 
@@ -309,7 +315,18 @@ class Simulator:
         if self.reference is not None:
             self._ref_out = self.reference.scan(inp)
         self.stats.steps += 1
+        if self.line.scans % trace.SAMPLE_STEPS == 0:
+            sample = trace.sample(self)
+            self.samples.append(sample)
+            if self._trace_file is not None:
+                self._trace_file.write(trace.dumps(sample) + "\n")
         return inp
+
+    def record_to(self, path: Path) -> None:
+        """Write the trace to ``path`` from now on (header first)."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._trace_file = path.open("w", encoding="utf-8", newline="\n")
+        self._trace_file.write(trace.dumps(trace.header(self, self.scenario_name)) + "\n")
 
     def _outputs(self) -> Outputs:
         if self.reference is not None:
@@ -414,6 +431,12 @@ class Simulator:
         self._stop.set()
         self._step_thread.join(5.0)
         self._server_thread.join(5.0)
+        self.close_trace()
+
+    def close_trace(self) -> None:
+        if self._trace_file is not None:
+            self._trace_file.close()
+            self._trace_file = None
 
     def __enter__(self) -> Simulator:
         return self
@@ -429,6 +452,8 @@ class Simulator:
             "simulated_s": round(self.time_s, 6),
             "good": self.line.good,
             "rejected": self.line.rejected,
+            "trace_samples": len(self.samples),
+            "trace_sha256": trace.fingerprint(self.samples),
             "stats": vars(self.stats),
         }
 
@@ -451,13 +476,25 @@ def main(argv: list[str] | None = None) -> int:
                         help="outputs fall to 0 when PLC_ALIVE stands still this long")
     parser.add_argument("--duration", type=float, metavar="S", help="overrides the scenario")
     parser.add_argument("--summary", type=Path, metavar="FILE", help="write a JSON summary at the end")
+    parser.add_argument("--trace", type=Path, metavar="FILE", help="write the 100 ms trace (JSON Lines)")
+    parser.add_argument("--view", type=int, metavar="PORT", nargs="?", const=8080,
+                        help="serve the live view on http://127.0.0.1:PORT (read only)")
     args = parser.parse_args(argv)
 
     scenario = Scenario.load(args.scenario) if args.scenario else Scenario()
     if args.duration is not None:
         scenario = replace(scenario, duration_s=args.duration)
     sim = Simulator(scenario, args.driver, args.watchdog)
+    sim.scenario_name = args.scenario.name if args.scenario else ""
+    if args.trace:
+        sim.record_to(args.trace)
     print(f"simulator: {args.driver} driver, seed {scenario.seed}, Modbus TCP on {args.host}:{args.port}")
+    view = None
+    if args.view is not None:
+        from .view import LiveView
+
+        view = LiveView(sim, port=args.view).start()
+        print(f"live view: {view.url}")
     sim.start(args.host, args.port)
     try:
         while not sim.wait(1.0):
@@ -466,6 +503,8 @@ def main(argv: list[str] | None = None) -> int:
         pass
     finally:
         sim.stop()
+        if view is not None:
+            view.stop()
     summary = sim.summary()
     print(json.dumps(summary, indent=2))
     if args.summary:

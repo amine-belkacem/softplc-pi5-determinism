@@ -119,12 +119,35 @@ class Fault:
 
 
 class _Plant(_BatchLine):
-    """The batch physics, where an open valve may find no bottle under it."""
+    """The batch physics, where an open valve may find no bottle under it.
+
+    It also keeps running totals of the damage (spilled liquid, tank overflow,
+    tank run dry) for the traces. They only read the physics, never change it.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        # Liquid that missed the bottle, in metres of bottle level. The plant does
+        # not draw it from the tank (it never did in the batch), so it is the
+        # liquid lost, not a tank balance.
+        self.spilled_m = 0.0
+        self.overflow_m3 = 0.0  # tank overflow since the start
+        self.dry_now = False  # the tank could not give the whole draw this step
 
     def _into_bottle(self, rise: np.ndarray) -> np.ndarray:
         d = self.p.conveyor.distance_in_m
         under = (self.pos >= d) & (self.pos < d + SENSOR_WINDOW_M)
-        return np.where(under, np.minimum(rise, np.maximum(BOTTLE_HEIGHT_M - self.level, 0.0)), 0.0)
+        into = np.where(under, np.minimum(rise, np.maximum(BOTTLE_HEIGHT_M - self.level, 0.0)), 0.0)
+        self.spilled_m += float(rise[0] - into[0])
+        return into
+
+    def _tank_physics(self, rise: np.ndarray, pump: np.ndarray, act: np.ndarray, dt: float) -> np.ndarray:
+        overflow, dry = float(self.tk_overflow[0]), float(self.tk_dry_s[0])
+        supplied = super()._tank_physics(rise, pump, act, dt)
+        # The per-cycle sums are reset between bottles: keep the increments.
+        self.overflow_m3 += float(self.tk_overflow[0]) - overflow
+        self.dry_now = float(self.tk_dry_s[0]) > dry
+        return supplied
 
 
 class LiveLine:

@@ -26,6 +26,7 @@ until it comes from a measurement that can be replayed with the scripts here.
 | `src/softplc_lab/live.py` | The line as the PLC sees it: sensors, buttons, injectable faults |
 | `src/softplc_lab/sequence.py` | Reference PLC program in Python, the model for the ST version |
 | `src/softplc_lab/simulator.py` | The live line behind a real-time Modbus TCP server (`softplc-sim`) |
+| `src/softplc_lab/trace.py`, `view.py`, `viewer/` | 100 ms traces (JSON Lines) and the read-only live view in a browser, which also replays a recorded trace |
 | `scenarios/` | TOML scenarios: seed, drift, operator presses, faults, communication loss |
 | `plc/` | IEC 61131-3 Structured Text programs and their ST unit tests |
 | `pi/` | Scripts that run on the Raspberry Pi |

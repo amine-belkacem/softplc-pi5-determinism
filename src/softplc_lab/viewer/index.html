@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bottling line - live view</title>
+<style>
+  :root { --ink: #2b2b2b; --muted: #8a8986; --line: #d8d6d0; --bg: #faf9f6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; }
+  #source { font-weight: 600; }
+  #source.replay { color: #6250d6; }
+  #source.live { color: #008300; }
+  #source.lost { color: #e87ba4; }
+  main { max-width: 1100px; margin: 0 auto; padding: 12px 20px 24px; }
+  svg { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
+  .card .k { color: var(--muted); font-size: 12px; }
+  .card .v { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .card .v.small { font-size: 15px; }
+  #faults { color: #e87ba4; font-weight: 600; }
+  #replay { display: none; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  #replay.on { display: flex; }
+  #replay input[type=range] { flex: 1; min-width: 200px; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  button { font: inherit; padding: 3px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bottling line</h1>
+  <span id="source">connecting...</span>
+  <span id="driver" class="note"></span>
+</header>
+<main>
+  <svg id="scene" viewBox="0 0 1000 440" role="img" aria-label="Side view of the bottling line"></svg>
+
+  <div id="replay">
+    <input type="file" id="file" accept=".jsonl,.json,.txt">
+    <button id="play" disabled>Play</button>
+    <select id="speed"><option value="1">x1</option><option value="4">x4</option><option value="16">x16</option></select>
+    <input type="range" id="seek" min="0" max="0" value="0" disabled>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="k">Time</div><div class="v" id="t">-</div></div>
+    <div class="card"><div class="k">Good bottles</div><div class="v" id="good">-</div></div>
+    <div class="card"><div class="k">Rejected bottles</div><div class="v" id="rejected">-</div></div>
+    <div class="card"><div class="k">Mode / step</div><div class="v small" id="mode">-</div></div>
+    <div class="card"><div class="k">Faults in force</div><div class="v small" id="faults">none</div></div>
+    <div class="card"><div class="k">Link / watchdog</div><div class="v small" id="link">-</div></div>
+    <div class="card"><div class="k">Spilled / tank overflow</div><div class="v small" id="damage">-</div></div>
+    <div class="card"><div class="k">Pump command</div><div class="v small" id="pump">-</div></div>
+  </div>
+  <p class="note">Read only: this page cannot change the process. Levels and positions are the simulator's
+    ground truth; the sensor lamps show what the PLC receives.</p>
+</main>
+<script src="view.js"></script>
+</body>
+</html>

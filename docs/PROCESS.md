@@ -116,6 +116,36 @@ softplc-sim --scenario scenarios/run.toml --host 0.0.0.0        # OpenPLC drives
   the real-time simulator gives the batch features bit for bit, drifts
   included (F13, tests/test_simulator.py).
 
+## Traces and the live view (J1, F11)
+
+```bash
+softplc-sim --scenario scenarios/faults_tour.toml --driver reference --view --trace results/j1/faults_tour.jsonl
+# then open http://127.0.0.1:8080/
+```
+
+Every 100 ms the simulator takes one sample (`trace.py`): what the PLC
+received, what the actuators got, the ground truth the PLC never sees
+(bottle position and level, rods, tank level) and the damage (liquid spilled
+outside a bottle, tank overflow, tank run dry). The first line of a trace
+file is a header with the seed, the geometry, the commit (`-dirty` when the
+working tree had changes) and the date. The SHA-256 of the samples, header
+excluded, is the fingerprint of a run.
+
+The view is a page served on 127.0.0.1 that polls the latest samples every
+100 ms, so it refreshes 10 times per second (measured in the browser: 10.0).
+The server has GET routes only and no handle on the process. A test runs the
+same scenario with a client polling the view as fast as it can and trying
+POST, PUT and DELETE: the fingerprint is the same as without the view, and
+every write gets 405 (method not allowed).
+
+Opened with `?replay` or from a file, the same page plays a recorded trace
+with no server behind it and says on screen that it is a recording, with its
+date and commit. That is the base of the online demo (F12).
+
+Known simplification: liquid spilled outside a bottle is not drawn from the
+tank. The batch never opens the valve without a bottle, so its numbers do
+not change; the live trace counts the spill as damage.
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why
