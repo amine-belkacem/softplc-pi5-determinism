@@ -1,0 +1,8 @@
+# Plain production: the operator presses start and the line runs.
+#   softplc-sim --scenario scenarios/run.toml --driver reference
+seed = 1000
+duration_s = 120.0
+
+[[press]]
+button = "start"
+at_s = 0.5

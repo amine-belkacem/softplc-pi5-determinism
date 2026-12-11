@@ -62,7 +62,7 @@ drifts included. That is requirement F13 on the simulation side.
 | `EXIT_JAM` | the bottle cannot leave, the next one waits | `S5_GOOD` stays at 1 |
 
 Foam (under-filled bottles) belongs to the sorting station. Loss of
-communication comes with the Modbus server. The emergency stop only opens its
+communication belongs to the Modbus server (next section). The emergency stop only opens its
 contact: cutting the outputs is the PLC's job here (requirement F6). On a real
 machine a hard-wired safety relay would do it.
 
@@ -80,6 +80,41 @@ passes and 40 ms rejects every good bottle.
 
 So the polling period of the OpenPLC Modbus client matters for sorting (F3),
 and the in-flight value has to be set again on the real bench at J2.
+
+## The real-time simulator (J1)
+
+`simulator.Simulator` puts the live line behind a Modbus TCP server, with the
+addresses of `docs/IO_MAP.md`. It plays the remote I/O; the PLC polls it.
+
+```bash
+softplc-sim --scenario scenarios/run.toml --driver reference   # no PLC yet
+softplc-sim --scenario scenarios/run.toml --host 0.0.0.0        # OpenPLC drives (J2)
+```
+
+- **One 10 ms step per period, in its own thread.** On Windows an asyncio
+  timer woke up 8 ms late on average and 24 ms at worst over 200 periods
+  (system tick 15.6 ms); `time.sleep` in a thread was 0.35 ms late on average,
+  2.1 ms at worst. The server runs in a second thread with its own event loop.
+  A late step is still a full 10 ms of simulated time: the plant never skips
+  a step, the step thread catches up, and gives up catching up (resync) only
+  past 100 ms of delay. The summary counts late steps and resyncs.
+- **`SIM_ALIVE`** counts steps. **`PLC_ALIVE`** is watched: when it stands
+  still longer than the watchdog delay (0.5 s by default), every output falls
+  to 0 whatever the coils say, as a real remote I/O module does when its
+  master goes silent. It comes back as soon as the counter moves.
+- **Communication loss** (`kind = "comm_loss"` in a scenario) shuts the server
+  down for a time window: the PLC gets no answer at all, as with a pulled
+  cable. The plant keeps running.
+- **Scenarios** are TOML files: seed (it must sit in a range of
+  `docs/IO_MAP.md`), duration, drift (same fields as `LineSpec`), operator
+  presses (`start`, `stop`, `ack`, `estop`, with a hold time) and faults.
+  Times are counted in whole steps: 0.1 + 0.2 is not 0.3 in floating point,
+  and a button held one step too long is a different run.
+- `--driver reference` runs `ReferenceSequence` in the same process and also
+  fills the output tables, so a probe or a viewer sees the same picture as
+  with OpenPLC. With `running_at_start = true` it starts like a batch run, and
+  the real-time simulator gives the batch features bit for bit, drifts
+  included (F13, tests/test_simulator.py).
 
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 

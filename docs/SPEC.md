@@ -35,7 +35,7 @@ over Modbus TCP (virtual commissioning).
 |---|---|
 | Done (`plant/`, J1 core) | conveyor, clamp cylinder, fill valve, filling-level and check-level sensors, progressive drifts and normal disturbances, per-bottle features f1-f6 |
 | Done (amendment A1) | buffer tank, pump, PI level loop, features t1-t2 |
-| To do (J1) | sorting station (reject cylinder with end switches, S4-S6), discrete faults below, emergency stop and operator buttons, real-time Modbus server |
+| Done (J1) | sorting station (reject cylinder with end switches, S4-S6), discrete faults below, emergency stop and operator buttons, real-time Modbus server (`simulator.py`) |
 
 Discrete faults, injectable on demand or from a seeded scenario:
 
@@ -119,7 +119,7 @@ asked for and the pump command that was applied, since the clamp can cut it.
 ┌──────────────────────────── PC ─────────────────────────────┐
 │  Process simulator (Python, softplc_lab.plant, 10 ms step)  │
 │   └─ Modbus TCP server, configurable port                   │
-│  Fault injector (CLI + YAML scenarios)                      │
+│  Fault injector (CLI + TOML scenarios)                      │
 │  SCADA FUXA (synoptic, alarms, history) ── OPC UA client    │
 │  Measurement and analysis scripts                           │
 └──────────────────────────────┬──────────────────────────────┘

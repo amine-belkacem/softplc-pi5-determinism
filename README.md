@@ -25,6 +25,8 @@ until it comes from a measurement that can be replayed with the scripts here.
 | `src/softplc_lab/plant/` | Physics of the bottling line, vectorised over N lines (also used by [plc-drift-twin](https://github.com/amine-belkacem/plc-drift-twin)) |
 | `src/softplc_lab/live.py` | The line as the PLC sees it: sensors, buttons, injectable faults |
 | `src/softplc_lab/sequence.py` | Reference PLC program in Python, the model for the ST version |
+| `src/softplc_lab/simulator.py` | The live line behind a real-time Modbus TCP server (`softplc-sim`) |
+| `scenarios/` | TOML scenarios: seed, drift, operator presses, faults, communication loss |
 | `plc/` | IEC 61131-3 Structured Text programs and their ST unit tests |
 | `pi/` | Scripts that run on the Raspberry Pi |
 | `docs/SPEC.md` | Requirements, pass criteria fixed before measuring, amendments |

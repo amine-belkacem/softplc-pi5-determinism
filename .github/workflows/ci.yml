@@ -59,6 +59,14 @@ jobs:
             echo "ECHEC: the falsified leak test passed"; exit 1
           fi
           echo "OK: the falsified leak expectation is caught"
+      - name: A wrong hand-computed register must make the tests fail
+        run: |
+          sed 's/^HAND_LEVEL_FILL_COUNT = 20625$/HAND_LEVEL_FILL_COUNT = 20626/' tests/test_simulator.py > /tmp/test_sim_falsified.py
+          grep -q 20626 /tmp/test_sim_falsified.py || { echo "ECHEC: sed did not falsify anything"; exit 1; }
+          if python -m pytest -q -p no:cacheprovider /tmp/test_sim_falsified.py -k input_words_by_hand; then
+            echo "ECHEC: the falsified register test passed"; exit 1
+          fi
+          echo "OK: the falsified register expectation is caught"
 
   plc:
     runs-on: ubuntu-latest

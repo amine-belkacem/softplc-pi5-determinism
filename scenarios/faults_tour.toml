@@ -1,0 +1,52 @@
+# One of each fault, spaced out, with the operator acknowledging after each.
+# Times are simulated seconds from the start of the run.
+#   softplc-sim --scenario scenarios/faults_tour.toml --driver reference
+seed = 1001
+duration_s = 200.0
+
+[[press]]
+button = "start"
+at_s = 0.5
+
+# Clamp cylinder jammed: its extended switch is never reached.
+[[fault]]
+kind = "clamp_jam"
+start_s = 20.0
+end_s = 60.0
+
+[[press]]
+button = "ack"
+at_s = 62.0
+[[press]]
+button = "start"
+at_s = 63.0
+
+# Emergency stop held for 2 s.
+[[press]]
+button = "estop"
+at_s = 80.0
+hold_s = 2.0
+[[press]]
+button = "ack"
+at_s = 84.0
+[[press]]
+button = "start"
+at_s = 85.0
+
+# Motor thermal relay trips for 5 s.
+[[fault]]
+kind = "motor_trip"
+start_s = 110.0
+end_s = 115.0
+[[press]]
+button = "ack"
+at_s = 117.0
+[[press]]
+button = "start"
+at_s = 118.0
+
+# The server goes silent for 3 s: the PLC must reach its safe state (F7).
+[[fault]]
+kind = "comm_loss"
+start_s = 150.0
+end_s = 153.0
