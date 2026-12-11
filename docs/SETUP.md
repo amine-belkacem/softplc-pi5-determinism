@@ -32,9 +32,18 @@ documented path on Raspberry Pi OS.
   from USB. Putting the SD card back restores the other system untouched.
 - **Spare microSD:** just swap cards.
 
-From the PC: `ssh <user>@softplc-pi.local`. If `.local` does not resolve,
-find the Pi's address in the router page, or with a screen on the Pi:
-`hostname -I`.
+On my PC, Windows did not resolve `softplc-pi.local` (no mDNS answer), so
+every command below goes through an SSH alias with the Pi's address, in
+`~/.ssh/config` on the PC:
+
+```
+Host pi5
+    HostName <address shown by `hostname -I` on the Pi>
+    User <user>
+```
+
+The address comes from the home router and can change; the alias is the
+only place to update.
 
 Limit noted for later: on a USB key, the disk part of load profile C2
 stresses a USB flash device, slower than an SD card. Every measurement
@@ -76,8 +85,8 @@ the Pi, the PC sends an archive of the exact committed state over SSH:
 
 ```bash
 git archive --format=tar.gz -o softplc.tar.gz HEAD
-scp softplc.tar.gz <user>@softplc-pi.local:~
-ssh <user>@softplc-pi.local "mkdir -p ~/softplc-lab && tar -xzf ~/softplc.tar.gz -C ~/softplc-lab"
+scp softplc.tar.gz pi5:~
+ssh pi5 "mkdir -p ~/softplc-lab && tar -xzf ~/softplc.tar.gz -C ~/softplc-lab"
 ```
 
 `git archive` stores the commit id in the archive (`git get-tar-commit-id < softplc.tar.gz`),
@@ -86,7 +95,7 @@ so it is always known which version ran on the Pi.
 Results come back the same way:
 
 ```bash
-scp -r <user>@softplc-pi.local:~/softplc-lab/results/j0 results/
+scp -r pi5:~/softplc-lab/results/j0 results/
 ```
 
 ## 4. Install OpenPLC Runtime v4 (pinned)
@@ -97,7 +106,8 @@ On the Pi, in `~/softplc-lab`:
 bash pi/install_openplc_runtime.sh
 ```
 
-What it does, in order:
+It asks for the sudo password once and keeps it alive until the end: the
+build takes far longer than sudo's 5-minute cache. What it does, in order:
 
 1. checks it runs on 64-bit ARM, as a normal user, on Raspberry Pi OS
    (it refuses to run on another distribution, to protect the other
@@ -129,8 +139,8 @@ rebuild.
 The v4 runtime has no web page: programs are compiled and uploaded by
 OpenPLC Editor v4 on the PC.
 
-1. Install OpenPLC Editor v4 on the PC (release page of
-   `Autonomy-Logic/openplc-editor`).
+1. Install OpenPLC Editor **4.4.1** on the PC, the same version as the runtime
+   (release page of `Autonomy-Logic/openplc-editor`).
 2. New project, one task `MainTask` at **10 ms**, one ST POU with the content
    of `plc/heartbeat/heartbeat_fb.st` and `plc/heartbeat/heartbeat_main.st`.
 3. Enable the Modbus TCP server (slave) in the project's device settings.
@@ -143,7 +153,7 @@ OpenPLC Editor v4 on the PC.
 ## 6. Check it from the PC
 
 ```bash
-python -m softplc_lab.modbus_probe softplc-pi.local --link wifi --out results/j0/probe_report_wifi.json
+python -m softplc_lab.modbus_probe <Pi address> --link wifi --out results/j0/probe_report_wifi.json
 ```
 
 Pass criteria for J0:

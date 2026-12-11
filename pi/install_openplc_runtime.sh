@@ -34,6 +34,13 @@ if [[ ! -f /etc/rpi-issue ]] && [[ "${ALLOW_OTHER_OS:-0}" != "1" ]]; then
     die "this is not Raspberry Pi OS (${os}). Boot the dedicated medium, see docs/SETUP.md. Override with ALLOW_OTHER_OS=1."
 fi
 
+# Ask for the password once. The build takes far longer than sudo's 5 min
+# cache, so keep the ticket alive until this script ends.
+sudo -v || die "sudo is needed for the packages and the service"
+( while sleep 60; do sudo -n true 2>/dev/null || exit; done ) &
+readonly SUDO_KEEPALIVE=$!
+trap 'kill "$SUDO_KEEPALIVE" 2>/dev/null' EXIT
+
 mkdir -p "$LOG_DIR"
 bash "${LAB_DIR}/pi/collect_system_info.sh" > "${LOG_DIR}/pi_system_before_install.txt"
 echo "System snapshot saved to ${LOG_DIR}/pi_system_before_install.txt"
