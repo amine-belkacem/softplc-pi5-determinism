@@ -43,6 +43,44 @@ height (8 to 40 mm, `foam_prob` = 0 by default, 0.05 for campaign F3).
   starts with another residual speed, which can move the arrival by one scan
   and shift the sensor noise. The noise-free durations are the same.
 
+## The live line (J1): what the PLC is wired to
+
+`live.LiveLine` runs the same physics one scan at a time behind the signals of
+`docs/IO_MAP.md`. `sequence.ReferenceSequence` is a PLC program in Python that
+only sees those signals. Driven by it, the live line gives exactly the same
+per-bottle features as the batch generator for the same seed (tests/test_live.py),
+drifts included. That is requirement F13 on the simulation side.
+
+### Discrete faults
+
+| Fault | What the process does | What the PLC sees |
+|---|---|---|
+| `SENSOR_STUCK` | nothing wrong | one on/off input frozen at 0 or 1 |
+| `CLAMP_JAM`, `EJECT_JAM` | the rod stays where it is | the end switch never comes |
+| `VALVE_LEAK` | liquid flows with the valve closed (10 % of full flow: 12.5 mm/s) | the level rises while `FILL_VALVE` = 0 |
+| `MOTOR_TRIP` | the belt coasts to a stop | `MOTOR_OK` = 0 |
+| `EXIT_JAM` | the bottle cannot leave, the next one waits | `S5_GOOD` stays at 1 |
+
+Foam (under-filled bottles) belongs to the sorting station. Loss of
+communication comes with the Modbus server. The emergency stop only opens its
+contact: cutting the outputs is the PLC's job here (requirement F6). On a real
+machine a hard-wired safety relay would do it.
+
+The reference sequence reports any blocked step as one general fault after
+30 s. Naming each fault within its own delay (F4) is for the ST program at J3.
+
+### Link delay costs product
+
+Each extra 10 ms between "level reached" and "valve closed" adds 0.125 m/s x
+10 ms = 1.25 mm of liquid. A constant delay can be calibrated out through the
+in-flight value; its variation cannot. The 4 mm tolerance is therefore also a
+timing budget: plus or minus 32 ms around the calibrated delay, before any
+sensor noise. With the simulated line, 30 ms of uncorrected delay still
+passes and 40 ms rejects every good bottle.
+
+So the polling period of the OpenPLC Modbus client matters for sorting (F3),
+and the in-flight value has to be set again on the real bench at J2.
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why

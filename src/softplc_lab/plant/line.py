@@ -34,6 +34,25 @@ from .drift import DriftKind, LineSpec, health_fraction
 from .params import LineParams
 
 
+@dataclass(frozen=True)
+class Commands:
+    """Actuator outputs, one value per line. Everything at 0 is the safe state."""
+
+    conveyor: np.ndarray
+    valve: np.ndarray
+    clamp: np.ndarray
+    eject: np.ndarray
+    pump: np.ndarray | None = None  # only with the tank
+
+
+@dataclass(frozen=True)
+class Motion:
+    """Positions before the scan, to find where a switch was crossed."""
+
+    pos_prev: np.ndarray
+    cyl_prev: np.ndarray
+
+
 class Phase:
     TRANSFER_IN = 0
     CLAMP = 1
@@ -175,6 +194,10 @@ class _BatchLine:
         self.cyl_x = z.copy()
         self.cyl_v = z.copy()
         self.since_cmd = np.full(n, 1e9)  # long ago: cylinder at rest, retracted
+        self.clamp_prev = np.zeros(n, dtype=bool)
+        # Discrete faults (live.py); zero here, so they change nothing in a batch.
+        self.clamp_jam_n = z.copy()  # extra dry friction, newtons
+        self.valve_leak = z.copy()  # share of the full flow that passes a closed valve
         self.valve = z.copy()
         self.level = z.copy()
         self.level_f = z.copy()
@@ -376,38 +399,50 @@ class _BatchLine:
 
     # -- one scan ------------------------------------------------------------
 
-    def step(self) -> None:
-        p = self.p
-        dt = p.plc.scan_s
+    def commands(self) -> Commands:
+        """Actuator outputs of the PLC sequence, from the phase it is in."""
         act = ~self.done
         ph = self.phase
-
-        # 1. Physics over one scan, with the outputs set by the previous scan.
-        cv = p.conveyor
-        conv_on = act & (
-            (ph == Phase.TRANSFER_IN)
-            | (ph == Phase.TRANSFER_OUT)
-            | (ph == Phase.TO_GATE)
-            | (ph == Phase.TO_EXIT)
+        return Commands(
+            conveyor=act
+            & (
+                (ph == Phase.TRANSFER_IN)
+                | (ph == Phase.TRANSFER_OUT)
+                | (ph == Phase.TO_GATE)
+                | (ph == Phase.TO_EXIT)
+            ),
+            valve=act & (ph == Phase.FILL),
+            clamp=(ph == Phase.CLAMP) | (ph == Phase.FILL) | (ph == Phase.SETTLE),
+            eject=ph == Phase.EJECT,
+            pump=self.tk_cmd if self.tank is not None else None,
         )
-        slip = np.where(ph == Phase.TRANSFER_IN, self.slip_in, self.slip_out)
+
+    def physics(self, cmd: Commands, act: np.ndarray) -> Motion:
+        """Advance the process by one scan under the given actuator outputs."""
+        p = self.p
+        dt = p.plc.scan_s
+
+        cv = p.conveyor
+        slip = np.where(self.pos < cv.distance_in_m, self.slip_in, self.slip_out)
         v_target = cv.free_speed_m_s * (1.0 - cv.load_ratio * self.conv_mult) * slip
-        v_ss = np.where(conv_on, np.maximum(v_target, 0.0), 0.0)
+        v_ss = np.where(cmd.conveyor, np.maximum(v_target, 0.0), 0.0)
         a = math.exp(-dt / cv.motor_tau_s)
         pos_prev = self.pos.copy()
         self.pos += v_ss * dt + (self.conv_v - v_ss) * cv.motor_tau_s * (1.0 - a)
         self.conv_v = v_ss + (self.conv_v - v_ss) * a
 
         cy = p.cylinder
-        extend = (ph == Phase.CLAMP) | (ph == Phase.FILL) | (ph == Phase.SETTLE)
+        # The solenoid dead time restarts each time the command changes.
+        self.since_cmd = np.where(cmd.clamp != self.clamp_prev, 0.0, self.since_cmd)
+        self.clamp_prev = cmd.clamp
         active = np.clip(self.since_cmd + dt - self.dead_time, 0.0, dt)
         self.since_cmd += dt
-        dry = cy.coulomb_n * self.coulomb * (1.0 + 0.5 * (self.cyl_mult - 1.0))
+        dry = cy.coulomb_n * self.coulomb * (1.0 + 0.5 * (self.cyl_mult - 1.0)) + self.clamp_jam_n
         x_prev = self.cyl_x
         self.cyl_x, self.cyl_v = cylinder.advance(
             self.cyl_x,
             self.cyl_v,
-            extend,
+            cmd.clamp,
             active,
             self.pressure,
             dry,
@@ -415,32 +450,48 @@ class _BatchLine:
             cy,
         )
         if self.sorting is not None:
-            self._eject_physics(dt)
+            self._eject_physics(cmd.eject, dt)
 
         fl = p.fill
-        cmd = np.where(act & (ph == Phase.FILL), 1.0, 0.0)
+        u = np.where(cmd.valve, 1.0, 0.0)
         av = math.exp(-dt / fl.valve_tau_s)
-        open_integral = cmd * dt + (self.valve - cmd) * fl.valve_tau_s * (1.0 - av)
-        self.valve = cmd + (self.valve - cmd) * av
+        open_integral = u * dt + (self.valve - u) * fl.valve_tau_s * (1.0 - av)
+        self.valve = u + (self.valve - u) * av
         rate = fl.level_rate_m_s * self.valve_mult * np.sqrt(self.pressure / p.nuisances.pressure_pa)
-        rise = rate * open_integral
+        rise = self._into_bottle(rate * (open_integral + self.valve_leak * dt))
         if self.tank is not None:
-            rise = self._tank_physics(rise, act, dt)
+            rise = self._tank_physics(rise, cmd.pump, act, dt)
         self.level += rise
         self.level_f = self.level + (self.level_f - self.level) * math.exp(-dt / fl.sensor_tau_s)
+        return Motion(pos_prev, x_prev)
 
+    def _into_bottle(self, rise: np.ndarray) -> np.ndarray:
+        """The batch sequence only opens the valve over a bottle: nothing is lost."""
+        return rise
+
+    def level_readings(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """(filling sensor, the same without noise, check sensor)."""
+        fl = self.p.fill
         y1_clean = self.level_f + self.offset1
-        if p.noisy:
-            sic = self.step_in_cycle
-            y1 = y1_clean + self.sigma1 * rng.normal(self.seed, self.cycle, sic, rng.Stream.Y1_NOISE)
-            y2 = (
-                self.level
-                + fl.check_offset_m
-                + fl.check_sigma_m * rng.normal(self.seed, self.cycle, sic, rng.Stream.Y2_NOISE)
-            )
-        else:
-            y1 = y1_clean
-            y2 = self.level + fl.check_offset_m
+        if not self.p.noisy:
+            return y1_clean, y1_clean, self.level + fl.check_offset_m
+        sic = self.step_in_cycle
+        y1 = y1_clean + self.sigma1 * rng.normal(self.seed, self.cycle, sic, rng.Stream.Y1_NOISE)
+        y2 = (
+            self.level
+            + fl.check_offset_m
+            + fl.check_sigma_m * rng.normal(self.seed, self.cycle, sic, rng.Stream.Y2_NOISE)
+        )
+        return y1, y1_clean, y2
+
+    def step(self) -> None:
+        dt = self.p.plc.scan_s
+        act = ~self.done
+        ph = self.phase
+
+        # 1. Physics over one scan, with the outputs set by the previous scan.
+        moved = self.physics(self.commands(), act)
+        y1, y1_clean, y2 = self.level_readings()
 
         self.step_in_cycle += act
         self.scan += act
@@ -450,7 +501,7 @@ class _BatchLine:
         # closes a cycle is counted in that cycle's tank sums.
         if self.tank is not None:
             self._tank_plc_scan(act, dt)
-        self._plc_scan(act, ph.copy(), pos_prev, x_prev, y1, y1_clean, y2)
+        self._plc_scan(act, ph.copy(), moved.pos_prev, moved.cyl_prev, y1, y1_clean, y2)
         # A line that just started a new bottle keeps the reset value.
         self.y1_clean_prev = np.where(self.step_in_cycle == 0, self.offset1, y1_clean)
 
@@ -468,7 +519,7 @@ class _BatchLine:
         frac = _crossing_fraction(pos_prev, self.pos, p.conveyor.distance_in_m)
         self.f1 = np.where(hit, t_scan, self.f1)
         self.true_transfer = np.where(hit, (self.scan - 1 + frac) * dt, self.true_transfer)
-        self._leave(m & (hit | timeout), m & timeout & ~hit, Phase.CLAMP, reset_cmd=True)
+        self._leave(m & (hit | timeout), m & timeout & ~hit, Phase.CLAMP)
 
         # Clamp: wait for the extended end-of-stroke switch.
         m = act & (ph == Phase.CLAMP)
@@ -506,7 +557,7 @@ class _BatchLine:
         self.st_n += sample
         self.st_s += sample * dev
         self.st_ss += sample * dev * dev
-        self._leave(m & (self.scan >= pl.settle_scans), None, Phase.UNCLAMP, reset_cmd=True)
+        self._leave(m & (self.scan >= pl.settle_scans), None, Phase.UNCLAMP)
 
         # Unclamp: wait for the retracted switch before moving the bottle.
         m = act & (ph == Phase.UNCLAMP)
@@ -529,13 +580,11 @@ class _BatchLine:
         else:
             self._sorting_plc_scan(act, ph, checked, sp, timeout)
 
-    def _leave(self, m, timed_out, next_phase: int, reset_cmd: bool = False) -> None:
+    def _leave(self, m, timed_out, next_phase: int) -> None:
         if timed_out is not None:
             self.timed_out |= timed_out
         self.phase = np.where(m, next_phase, self.phase)
         self.scan = np.where(m, 0, self.scan)
-        if reset_cmd:
-            self.since_cmd = np.where(m, 0.0, self.since_cmd)
 
     # -- buffer tank (only when LineParams.tank is set) ----------------------
 
@@ -566,12 +615,14 @@ class _BatchLine:
             self.tk_dry_s,
         )
 
-    def _tank_physics(self, rise: np.ndarray, act: np.ndarray, dt: float) -> np.ndarray:
+    def _tank_physics(
+        self, rise: np.ndarray, pump: np.ndarray, act: np.ndarray, dt: float
+    ) -> np.ndarray:
         """Draw the bottle's liquid from the tank; returns the rise the tank could supply."""
         tp = self.tank
         request = np.where(act, rise * tp.bottle_area_m2, 0.0)
         level, speed, st = tank.tank_physics(
-            self.tk_level, self.tk_speed, self.tk_cmd, request, tp, dt
+            self.tk_level, self.tk_speed, pump, request, tp, dt
         )
         self.tk_level = np.where(act, level, self.tk_level)
         self.tk_speed = np.where(act, speed, self.tk_speed)
@@ -582,8 +633,8 @@ class _BatchLine:
         self.tk_dry_s += w * st.dry * dt
         return rise * st.delivered_fraction
 
-    def _tank_plc_scan(self, act: np.ndarray, dt: float) -> None:
-        """Read the tank sensor, run the PI (reference of FB_TankPI), set the pump."""
+    def tank_reading(self, act: np.ndarray, dt: float) -> np.ndarray:
+        """Advance the tank level sensor by one scan and read it."""
         tp = self.tank
         self.tk_level_f = np.where(
             act, tank.sensor_lag(self.tk_level, self.tk_level_f, tp, dt), self.tk_level_f
@@ -592,6 +643,12 @@ class _BatchLine:
         if self.p.noisy:
             y = y + tp.sensor_sigma_m * rng.normal(self.seed, 0, self.tk_scan, rng.Stream.TANK_NOISE)
         self.tk_scan += act
+        return y
+
+    def _tank_plc_scan(self, act: np.ndarray, dt: float) -> None:
+        """Read the tank sensor, run the PI (reference of FB_TankPI), set the pump."""
+        tp = self.tank
+        y = self.tank_reading(act, dt)
         cmd, integral = tank.pi_scan(y, tp.setpoint_m, self.tk_integral, tp, dt)
         self.tk_cmd = np.where(act, cmd, self.tk_cmd)
         self.tk_integral = np.where(act, integral, self.tk_integral)
@@ -607,6 +664,8 @@ class _BatchLine:
         self.so_x = np.zeros(n)
         self.so_v = np.zeros(n)
         self.so_since_cmd = np.full(n, 1e9)  # long ago: at rest, retracted
+        self.eject_prev = np.zeros(n, dtype=bool)
+        self.eject_jam_n = np.zeros(n)
         self.so_reject = np.zeros(n, dtype=bool)
         self.so_in_bin = np.zeros(n, dtype=bool)
         self.so_foam = np.zeros(n)
@@ -623,10 +682,11 @@ class _BatchLine:
         self.so_foam[idx] = np.where(foamy, height, 0.0)
         self.offset1[idx] += self.so_foam[idx]
 
-    def _eject_physics(self, dt: float) -> None:
+    def _eject_physics(self, extend: np.ndarray, dt: float) -> None:
         so = self.sorting
         cy = so.cylinder
-        extend = self.phase == Phase.EJECT
+        self.so_since_cmd = np.where(extend != self.eject_prev, 0.0, self.so_since_cmd)
+        self.eject_prev = extend
         active = np.clip(self.so_since_cmd + dt - cy.dead_time_s, 0.0, dt)
         self.so_since_cmd += dt
         self.so_x, self.so_v = cylinder.advance(
@@ -635,7 +695,7 @@ class _BatchLine:
             extend,
             active,
             self.pressure,
-            np.full(self.n, cy.coulomb_n),
+            cy.coulomb_n + self.eject_jam_n,
             np.ones(self.n),
             cy,
         )
@@ -657,14 +717,12 @@ class _BatchLine:
         m = act & (ph == Phase.TO_GATE)
         hit = m & (self.pos >= gate)
         self._leave(hit & self.so_reject, None, Phase.EJECT)
-        self.so_since_cmd = np.where(hit & self.so_reject, 0.0, self.so_since_cmd)
         self._leave(hit & ~self.so_reject, None, Phase.TO_EXIT)
         late = m & timeout & ~hit
 
         m = act & (ph == Phase.EJECT)
         hit = m & (self.so_x >= cy.switch_extended_m)
         self._leave(m & (hit | timeout), m & timeout & ~hit, Phase.EJECT_BACK)
-        self.so_since_cmd = np.where(m & (hit | timeout), 0.0, self.so_since_cmd)
 
         m = act & (ph == Phase.EJECT_BACK)
         back = m & (self.so_x <= cy.switch_retracted_m)

@@ -64,7 +64,7 @@ acknowledgement.
 | F3 | 1000 bottles with 5 % under-filled: 0 good bottle rejected, 0 bad bottle accepted | campaign script against ground truth |
 | F4 | Every injected fault raises its alarm within its timeout + 200 ms | one automatic scenario per fault |
 | F5 | An alarm shows in the SCADA at most 1 s after the PLC alarm bit rises | cross-checked timestamps PLC / OPC UA / SCADA |
-| F6 | Emergency stop: every output at 0 on the next scan | scenario test |
+| F6 | Emergency stop: every actuator at 0 on the next scan (conveyor, valve, both cylinders, pump; only the fault lamp stays on) | scenario test |
 | F7 | Loss of communication: safe state within 3 polling periods | test that kills the simulator's server |
 | F8 | Alarms follow ISA-18.2 states (active unacked, active acked, cleared unacked) and are logged | history export compared with the scenario |
 | F9 | `FB_TankPI` (ST) gives the same command as the Python reference `plant.tank.pi_scan` | STruC++ tests on the same inputs, tolerance 1e-6 |
