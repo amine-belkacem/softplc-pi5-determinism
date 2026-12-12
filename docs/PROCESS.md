@@ -348,9 +348,43 @@ Checked with STruC++ 1.0.0:
   timeout, a reject tolerance ten times too wide, and a stop button that does
   nothing. The CI keeps the first one, plus a hand value moved by one count.
 
-These two runs are also the first use of replay (F16): recorded inputs fed to
-an ST program scan by scan, its outputs compared with the recorded ones.
-Replay on OpenPLC and a tool to record any run come next.
+These two runs were the first use of replay (F16); the tool below makes it
+general.
+
+## Recording and replay of the register map (J2, F16)
+
+`src/softplc_lab/replay.py`, command `softplc-replay`.
+
+- `softplc-replay record --scenario ... --seconds ... [--in-flight M] --out F`
+  runs the live simulator driven by the Python reference sequence and writes,
+  for every scan, the registers of `docs/IO_MAP.md` as they are on the wire
+  (format `softplc-io/1`: one JSON header line, then `scan, ix, iw0-iw3, qx,
+  qw0-qw1`, bit i of `ix`/`qx` being Modbus address i). The reference sees the
+  levels rounded to their counts, as a PLC does. `--in-flight` sets the liquid
+  in flight of the sort decision to the bench value of the program under
+  test; the plant is unchanged.
+- `softplc-replay st --recording F --program NAME sources...` compiles any ST
+  program with STruC++, links it with a generated C++ driver and runs one scan
+  per row. The driver does not know the program: it writes the inputs and
+  reads the outputs through the program's located-variable table
+  (`locatedVars`, the descriptors OpenPLC itself binds to its I/O image), so
+  any program on the same register map can be replayed. It reports the
+  number of scans whose outputs differ and the first one.
+
+Check (F16, STruC++ side): `scenarios/replay_f16.toml` (seed 1400, 60 s: an
+emergency stop while a bottle fills, a thermal trip, the stop button, each
+followed by a restart), recorded with the 11.1 mm of `ProductionMain`:
+6000 scans, 1 good bottle, 5 rejected
+(`results/j2/replay_f16_reference.csv`). Replayed on `ProductionMain`, every
+output equals the recording on every scan. Checked locally that the replay is
+not blind: the same scenario recorded with 6.25 mm differs on 4142 scans, a
+program whose restart forgets the clamp differs from scan 1151 on, and one
+whose stop button does nothing from scan 4314 on. The CI records again on
+Linux, checks that the file is byte for byte the committed one, replays it,
+and requires the restart mutant to fail.
+
+Replay on OpenPLC, where the Modbus polling is not synchronous with the scan,
+is still to do: it needs the step-counter handshake of the specification.
 
 ## First run on OpenPLC (J2, 2026-12-12)
 

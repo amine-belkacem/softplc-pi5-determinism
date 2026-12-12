@@ -32,6 +32,8 @@ until it comes from a measurement that can be replayed with the scripts here.
 | `plc/` | IEC 61131-3 Structured Text programs and their ST unit tests |
 | `plc/production/` | The J2 PLC program: `FB_ProductionLine` (Grafcet and modes), `FB_TankPI`, `FB_CycleFeatures`, `ProductionMain` (register map) |
 | `tools/gen_st_vectors.py` | Generates the ST test vectors from the Python reference |
+| `src/softplc_lab/replay.py` | Records the register map scan by scan and replays it on any ST program with STruC++ (`softplc-replay`, F16) |
+| `tools/make_remote_device.py` | Writes the OpenPLC Modbus master device that polls the simulator |
 | `pi/` | Scripts that run on the Raspberry Pi |
 | `docs/SPEC.md` | Requirements, pass criteria fixed before measuring, amendments |
 | `docs/IO_MAP.md` | Modbus addresses, units and seed ranges, generated from `src/softplc_lab/io_map.py` |

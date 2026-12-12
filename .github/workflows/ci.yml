@@ -174,3 +174,21 @@ jobs:
             echo "ECHEC: the vectors do not see a restart without the clamp"; exit 1
           fi
           echo "OK: the restart without the clamp is caught"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Python tooling for the replay
+        run: python -m pip install -e ".[dev]"
+      - name: Replay (F16) - the reference recording replayed on the ST production program
+        run: |
+          python -m pytest -q tests/test_replay.py
+          softplc-replay record --scenario scenarios/replay_f16.toml --seconds 60 --in-flight 0.0111 --out /tmp/replay_f16.csv
+          cmp /tmp/replay_f16.csv results/j2/replay_f16_reference.csv && echo "OK: the recording is the same on Linux as the committed one"
+          softplc-replay st --recording /tmp/replay_f16.csv --program ProductionMain --workdir /tmp/replay plc/production/pous/function-blocks/FB_TankPI.st plc/production/pous/function-blocks/FB_CycleFeatures.st plc/production/pous/function-blocks/FB_ProductionLine.st plc/production/pous/programs/ProductionMain.st
+      - name: A program whose restart forgets the clamp must fail the replay
+        run: |
+          sed 's/          phase := 1;/          phase := phase;/' plc/production/pous/function-blocks/FB_ProductionLine.st > /tmp/FB_ProductionLine_noreclamp.st
+          if softplc-replay st --recording /tmp/replay_f16.csv --program ProductionMain --workdir /tmp/replay_bad plc/production/pous/function-blocks/FB_TankPI.st plc/production/pous/function-blocks/FB_CycleFeatures.st /tmp/FB_ProductionLine_noreclamp.st plc/production/pous/programs/ProductionMain.st; then
+            echo "ECHEC: the replay does not see a restart without the clamp"; exit 1
+          fi
+          echo "OK: the replay catches the restart without the clamp"
