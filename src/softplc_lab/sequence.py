@@ -18,7 +18,7 @@ from enum import Enum
 import numpy as np
 
 from .live import Inputs, Outputs
-from .plant import tank
+from .plant import tank, watermark
 from .plant.line import Phase
 from .plant.params import LineParams
 
@@ -52,10 +52,21 @@ CLAMPED_PHASES = (Phase.CLAMP, Phase.FILL, Phase.SETTLE)
 
 
 class ReferenceSequence:
-    def __init__(self, params: LineParams, setpoint_m: float, running: bool = False) -> None:
+    def __init__(
+        self,
+        params: LineParams,
+        setpoint_m: float,
+        running: bool = False,
+        pump_signal: watermark.PumpSignal | None = None,
+    ) -> None:
         if params.tank is None or params.sorting is None:
             raise ValueError("the sequence drives the whole line: tank and sorting are needed")
         self.p = params
+        # F17: optional signal added to the pump command after the PI. Its clock
+        # counts every scan, like the batch engine's (time of scan k = k * dt).
+        self.pump_signal = pump_signal
+        self.signal_asked: float | None = None  # last value asked, None before the first
+        self._scan_count = 0
         self.setpoint_m = setpoint_m
         self.mode = Mode.RUNNING if running else Mode.STOPPED
         self.bottles: list[Bottle] = []
@@ -67,6 +78,7 @@ class ReferenceSequence:
     # -- one scan ------------------------------------------------------------
 
     def scan(self, inp: Inputs) -> Outputs:
+        self._scan_count += 1
         healthy = inp.estop_ok and inp.motor_ok
         start_pressed = inp.pb_start and not self._start_before
         self._start_before = inp.pb_start
@@ -108,6 +120,11 @@ class ReferenceSequence:
         cmd, self._integral = tank.pi_scan(
             y, tp.setpoint_m, self._integral, tp, self.p.plc.scan_s
         )
+        if self.pump_signal is not None:
+            t = np.array([self._scan_count * self.p.plc.scan_s])
+            asked = watermark.evaluate(self.pump_signal, t)
+            self.signal_asked = float(asked[0])
+            cmd = watermark.apply(cmd, asked)
         self._pump = float(cmd[0])
         self._tank_n += 1
         self._tank_y += inp.level_tank

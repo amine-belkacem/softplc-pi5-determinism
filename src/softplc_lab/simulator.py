@@ -47,6 +47,7 @@ from . import io_map as io
 from . import trace
 from .live import Fault, FaultKind, Inputs, LiveLine, Outputs
 from .plant.falsify import SensorHook
+from .plant.watermark import PumpSignal
 from .plant.drift import DriftKind, DriftShape, LineSpec
 from .plant.params import LineParams, SortingParams, TankParams
 from .sequence import ReferenceSequence
@@ -242,9 +243,13 @@ class Simulator:
         driver: str = "plc",
         watchdog_s: float = DEFAULT_WATCHDOG_S,
         sensor_hook: SensorHook | None = None,
+        pump_signal: PumpSignal | None = None,
     ) -> None:
         if driver not in ("plc", "reference"):
             raise ValueError(f"driver must be 'plc' or 'reference', got {driver!r}")
+        if pump_signal is not None and driver != "reference":
+            # With OpenPLC the signal belongs in the PLC program, not in the plant.
+            raise ValueError("a pump signal needs the reference driver")
         self.scenario = scenario or Scenario()
         self.driver = driver
         params = self.scenario.params()
@@ -252,7 +257,9 @@ class Simulator:
         self.dt = params.plc.scan_s
         self.watchdog_steps = round(watchdog_s / self.dt)
         self.reference = (
-            ReferenceSequence(params, self.line.setpoint_m, self.scenario.running_at_start)
+            ReferenceSequence(
+                params, self.line.setpoint_m, self.scenario.running_at_start, pump_signal
+            )
             if driver == "reference" else None
         )
 

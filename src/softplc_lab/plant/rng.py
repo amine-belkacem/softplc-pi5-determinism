@@ -42,6 +42,7 @@ class Stream:
     TANK_NOISE = 10  # buffer tank level sensor, every scan
     FOAM_EVENT = 11  # foam on this bottle or not
     FOAM_HEIGHT = 12  # how high the foam is
+    WATERMARK = 13  # pump watermark signal (F17), every scan
 
 
 def _mix(z: np.ndarray) -> np.ndarray:

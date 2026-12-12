@@ -35,7 +35,7 @@ over Modbus TCP (virtual commissioning).
 |---|---|
 | Done (`plant/`, J1 core) | conveyor, clamp cylinder, fill valve, filling-level and check-level sensors, progressive drifts and normal disturbances, per-bottle features f1-f6 |
 | Done (amendment A1) | buffer tank, pump, PI level loop, features t1-t2 |
-| Done (J1) | sorting station (reject cylinder with end switches, S4-S6), discrete faults below, emergency stop and operator buttons, real-time Modbus server (`simulator.py`) |
+| Done (J1) | sorting station (reject cylinder with end switches, S4-S6), discrete faults below, emergency stop and operator buttons, real-time Modbus server (`simulator.py`), live view (F11), sensor falsification hook (F15), watermark input (F17) |
 
 Discrete faults, injectable on demand or from a seeded scenario:
 
@@ -271,8 +271,8 @@ purpose and may be amended once that specification exists.
 |---|---|---|---|---|
 | A1 | 2026-11-16 | ics-stealthy-attack-bench, plc-drift-twin | buffer tank, variable-speed pump, PI level loop, features t1-t2, three Modbus signals (tank level, pump command, level set point). Details in `docs/PROCESS.md`. | done (`6a75a01`) |
 | A2 | 2026-11-30 | ics-stealthy-attack-bench | hook to falsify sensor readings in the simulator, and traces sampled every 100 ms | done at J1 (`plant/falsify.py`), off by default like A1 |
-| A3 | 2026-12-11 | me | live view of the process in a browser (F11), at J1 instead of waiting for the J4 SCADA | accepted, to do at J1 |
+| A3 | 2026-12-11 | me | live view of the process in a browser (F11), at J1 instead of waiting for the J4 SCADA | done at J1 (`view.py`, `viewer/`) |
 | A4 | 2026-12-11 | me | online demo that replays a recorded run (F12); recorded at J4, published at J8 because nothing goes public earlier | accepted, to do at J4 and J8 |
 | A5 | 2026-12-11 | plc-drift-twin, LLM-written PLC code | real-time drifts (F13), read-only OPC UA account (F14), replay of recorded inputs on another ST program (F16) | accepted, to do at J1 (F13), J2 (F16) and J4 (F14) |
-| A6 | 2026-12-11 | ics-stealthy-attack-bench | F15 made precise before being coded (one call per scan with the three sensors, commands in force, state, per-line parameters, damage ground truth); watermark input on the pump command (F17) | accepted, to do at J1 |
+| A6 | 2026-12-11 | ics-stealthy-attack-bench | F15 made precise before being coded (one call per scan with the three sensors, commands in force, state, per-line parameters, damage ground truth); watermark input on the pump command (F17) | done at J1 (F15 in `plant/falsify.py`, F17 in `plant/watermark.py`) |
 | A7 | 2026-12-11 | me | OpenPLC Runtime v4.3.2 -> v4.4.1 (fe0ccce) before the first install, to match OpenPLC Editor 4.4.1. Checked unchanged: pymodbus 3.11.2, the Modbus client keeping the last value, the relative sleep of the master. New: a dispatcher thread wakes the tasks, and finer scan statistics (wake latency, dispatch delay). | done |

@@ -29,7 +29,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import cylinder, falsify, rng, tank
+from . import cylinder, falsify, rng, tank, watermark
 from .drift import DriftKind, LineSpec, health_fraction
 from .params import LineParams
 
@@ -163,7 +163,11 @@ class _BatchLine:
         params: LineParams,
         sensor_hook: falsify.SensorHook | None = None,
         trace: bool = False,
+        pump_signal: watermark.PumpSignal | None = None,
     ) -> None:
+        if pump_signal is not None and params.tank is None:
+            raise ValueError("a pump signal needs the buffer tank (LineParams.tank)")
+        self.pump_signal = pump_signal
         if sensor_hook is not None and params.sorting is None:
             # The per-bottle truth of F15 (true level, accepted or rejected) is
             # the sorting station's columns: without it there is no decision.
@@ -698,6 +702,12 @@ class _BatchLine:
         """Run the PI on the tank reading (reference of FB_TankPI), set the pump."""
         tp = self.tank
         cmd, integral = tank.pi_scan(y, tp.setpoint_m, self.tk_integral, tp, dt)
+        if self.pump_signal is not None:
+            # F17: added after the whole PI block, then clamped. The PI and its
+            # anti-windup never see it.
+            self.tk_pi = cmd
+            self.tk_signal = watermark.evaluate(self.pump_signal, np.full(self.n, self.steps * dt))
+            cmd = watermark.apply(cmd, self.tk_signal)
         self.tk_cmd = np.where(act, cmd, self.tk_cmd)
         self.tk_integral = np.where(act, integral, self.tk_integral)
         w = act.astype(np.float64)
@@ -808,6 +818,9 @@ class _BatchLine:
                 level_check_true=true.level_check,
                 level_tank_true=true.level_tank,
             )
+        if self.pump_signal is not None:
+            # This scan's PI output, the signal asked for, the command sent.
+            row.update(pump_pi=self.tk_pi, pump_signal=self.tk_signal, pump_cmd=self.tk_cmd)
         for name, v in row.items():
             self._trace.setdefault(name, []).append(np.where(act, np.asarray(v, np.float64), np.nan))
 
@@ -825,12 +838,14 @@ def simulate(
     params: LineParams | None = None,
     sensor_hook: falsify.SensorHook | None = None,
     trace: bool = False,
+    pump_signal: watermark.PumpSignal | None = None,
 ) -> BatchResult:
     """Run every line until it has produced its ``n_cycles`` cycles.
 
     ``sensor_hook`` (F15) changes what the PLC receives; ``trace`` adds 100 ms
-    samples to the result. Both are off by default and change nothing then.
+    samples to the result; ``pump_signal`` (F17) is added to the pump command
+    after the PI. All are off by default and change nothing then.
     """
     if not specs:
         raise ValueError("at least one line is needed")
-    return _BatchLine(specs, params or LineParams(), sensor_hook, trace).run()
+    return _BatchLine(specs, params or LineParams(), sensor_hook, trace, pump_signal).run()

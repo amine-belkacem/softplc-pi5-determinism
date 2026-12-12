@@ -75,6 +75,14 @@ jobs:
             echo "ECHEC: the falsified forged-level test passed"; exit 1
           fi
           echo "OK: the falsified forged-level expectation is caught"
+      - name: A pump command without the clamp must make the tests fail
+        run: |
+          sed 's/^HAND_PUMP_CMD = (0.3, 0.0, 1.0)$/HAND_PUMP_CMD = (0.3, 0.0, 1.5)/' tests/test_watermark.py > /tmp/test_wm_falsified.py
+          grep -q "0.0, 1.5)" /tmp/test_wm_falsified.py || { echo "ECHEC: sed did not falsify anything"; exit 1; }
+          if python -m pytest -q -p no:cacheprovider /tmp/test_wm_falsified.py -k known_signal; then
+            echo "ECHEC: the falsified pump command test passed"; exit 1
+          fi
+          echo "OK: the falsified pump command expectation is caught"
 
   plc:
     runs-on: ubuntu-latest

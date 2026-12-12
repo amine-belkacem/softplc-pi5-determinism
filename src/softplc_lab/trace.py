@@ -116,6 +116,9 @@ def sample(sim: Simulator) -> dict:
             level_fill_true=round(fill, _M), level_check_true=round(check, _M), level_tank_true=round(tank, _M)
         )
     ref = sim.reference
+    if ref is not None and ref.pump_signal is not None:  # only with a pump signal (F17)
+        asked = ref.signal_asked
+        s["pump_signal"] = None if asked is None else round(asked, _M)
     s["mode"] = ref.mode.value if ref else None
     s["phase"] = int(ref.phase) if ref else None
     return s

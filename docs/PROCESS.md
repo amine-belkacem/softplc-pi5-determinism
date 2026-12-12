@@ -186,6 +186,41 @@ to 1e-12 m, a replay equal sample for sample, the three sensors forged in the
 same scan, per-line offsets that leave the other line untouched, and the
 commands the hook sees equal to those applied in the same scan.
 
+## Watermark input on the pump command (J1, F17)
+
+`plant/watermark.py`. Off by default. A signal is any callable that takes the
+scan time (one value per line, the same clock as the F15 hook) and returns one
+value per line, or one value for all of them:
+
+```python
+from softplc_lab.plant import simulate, watermark
+res = simulate(specs, params, pump_signal=watermark.Gaussian(0.05, seed=7), trace=True)
+```
+
+- The signal is added after the whole PI block, then the sum is clamped to
+  [0, 1]. `tank.pi_scan` (the reference of FB_TankPI) is not changed and its
+  integral never sees the signal: it is a defender's input on top of the PLC,
+  not a change to the loop.
+- In the batch engine the traces gain three columns when a signal is set:
+  `pump_pi` (PI output of the scan), `pump_signal` (asked for) and `pump_cmd`
+  (sent, after the clamp, which can cut the signal). In the live line the
+  reference sequence takes the same signal (`Simulator(driver="reference",
+  pump_signal=...)`) and the trace adds `pump_signal`; the command sent is the
+  existing `pump_speed`. With OpenPLC the signal would have to live in the ST
+  program, so the simulator refuses it with the `plc` driver.
+- Reference signals: `Zero`, `Table` (a known sequence, one value per scan,
+  optionally one column per line) and `Gaussian` (white, per-line sigma and
+  seed, on a random stream of its own so that no other draw of the plant
+  moves).
+
+Checked in tests/test_watermark.py: signal absent and zero signal
+bit-identical in the batch and in the live simulator (a 1e-9 signal is enough
+to change the fingerprint), a known sequence 0.3, -0.2, 1.5 gives the pump
+commands 0.3, 0.0, 1.0 by hand in both engines, and over a whole run on two
+lines every sample obeys `pump_cmd = clamp(pump_pi + pump_signal, 0, 1)`, with
+the clamp cutting more than a fifth of the samples on the 0.5 line. The PI
+tests of F9 run unchanged.
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why
