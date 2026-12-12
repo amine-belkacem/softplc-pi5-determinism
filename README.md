@@ -44,8 +44,16 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-The ST tests run with the STruC++ test runner (`strucpp ... --test ...`),
-see `.github/workflows/ci.yml`.
+The ST tests run with the STruC++ test runner, version 1.0.0 like the CI
+(`strucpp ... --test ...`, see `.github/workflows/ci.yml`). On Windows it needs
+a g++ (MinGW-w64), given with `--gpp`. Some ST tests are generated from the
+Python reference by `python tools/gen_st_vectors.py`; the CI fails if they are
+out of date.
+
+STruC++ 1.0.0 silently ignores an `ASSERT_*` written inside `FOR` or `IF`: the
+test passes even when that assertion is false. Loops in the ST tests therefore
+only collect the worst gap, and the assertions come after the loop;
+`tests/test_st_files.py` rejects any nested assertion.
 
 ## License
 
