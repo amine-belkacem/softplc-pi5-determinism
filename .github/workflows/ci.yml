@@ -127,3 +127,23 @@ jobs:
             echo "ECHEC: the vectors do not see a missing anti-windup"; exit 1
           fi
           echo "OK: the missing anti-windup is caught"
+      - name: FB_CycleFeatures tests (F10, hand-checked and against the reference sequence)
+        run: |
+          strucpp plc/production/pous/function-blocks/FB_CycleFeatures.st --test plc/production/tests/test_cycle_features.st
+          strucpp plc/production/pous/function-blocks/FB_TankPI.st plc/production/pous/function-blocks/FB_CycleFeatures.st --test plc/production/tests/test_cycle_features_vectors.st
+      - name: A wrong hand-computed settle deviation must make the ST tests fail
+        run: |
+          sed 's/ASSERT_NEAR(fc.f6_level_std_m, 1.019803902718557E-3,/ASSERT_NEAR(fc.f6_level_std_m, 1.029803902718557E-3,/' plc/production/tests/test_cycle_features.st > /tmp/test_cycle_features_falsified.st
+          grep -q 1.029803902718557E-3 /tmp/test_cycle_features_falsified.st || { echo "ECHEC: sed did not falsify anything"; exit 1; }
+          if strucpp plc/production/pous/function-blocks/FB_CycleFeatures.st --test /tmp/test_cycle_features_falsified.st; then
+            echo "ECHEC: the falsified features test passed"; exit 1
+          fi
+          echo "OK: the falsified features expectation is caught"
+      - name: Features with a deviation over n instead of n - 1 must fail the vectors
+        run: |
+          sed 's|/ (st_n - 1.0)|/ st_n|' plc/production/pous/function-blocks/FB_CycleFeatures.st > /tmp/FB_CycleFeatures_biased.st
+          grep -q "/ st_n, 0.0" /tmp/FB_CycleFeatures_biased.st || { echo "ECHEC: sed did not break anything"; exit 1; }
+          if strucpp plc/production/pous/function-blocks/FB_TankPI.st /tmp/FB_CycleFeatures_biased.st --test plc/production/tests/test_cycle_features_vectors.st; then
+            echo "ECHEC: the vectors do not see a biased deviation"; exit 1
+          fi
+          echo "OK: the biased deviation is caught"

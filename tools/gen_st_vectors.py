@@ -6,8 +6,16 @@
 FB_TankPI (F9): the tank readings the PLC really received over 20 s of a
 noisy batch run with a strong pump watermark (the PI saturates at 0 there),
 then a synthetic part with steps of 0.2 m up and down and a non-zero initial
-command, which saturates it at 1 and at 0 and exercises the anti-windup. The expected outputs come from plant.tank.pi_scan, scan by
-scan, on exactly those inputs.
+command, which saturates it at 1 and at 0 and exercises the anti-windup.
+The expected outputs come from plant.tank.pi_scan, scan by scan, on exactly
+those inputs.
+
+FB_CycleFeatures (F10): a run of the live simulator driven by the Python
+reference sequence, with every level rounded to its Modbus count as the PLC
+receives it, two emergency stops in the middle of a bottle and one stop
+button. What the ST block gets on each scan (phase, transitions, levels) and
+the features of each finished bottle are recorded from the reference. The ST
+test chains FB_TankPI and FB_CycleFeatures, as the PLC program will.
 """
 
 from __future__ import annotations
@@ -19,9 +27,11 @@ from pathlib import Path
 
 import numpy as np
 
+from softplc_lab import io_map as io
 from softplc_lab.plant import LineParams, LineSpec, SortingParams, TankParams
 from softplc_lab.plant import falsify, tank, watermark
-from softplc_lab.plant.line import _BatchLine
+from softplc_lab.plant.line import Phase, _BatchLine
+from softplc_lab.simulator import Scenario, Simulator
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "plc" / "production" / "tests"
@@ -127,7 +137,237 @@ def tank_pi_file() -> str:
     return head + "\n".join(parts)
 
 
-FILES = {TESTS / "test_tank_pi_vectors.st": tank_pi_file}
+# --- FB_CycleFeatures (F10) ----------------------------------------------------
+
+# Bottles take about 6.9 s. The emergency stop hits bottle 4 while it settles:
+# it starts again from the clamp, is already full, so its fill ends on the
+# first scan (f3 = 0.01 s). It hits bottle 8 while it unclamps: its settle
+# statistics are lost, so f5 and f6 are not valid. The stop button at 70 s
+# lets the bottle on the line finish, then the line starts again cleanly.
+FEATURES_SCENARIO = """
+seed = 1100
+running_at_start = true
+
+[[press]]
+button = "estop"
+at_s = 24.1
+hold_s = 0.5
+[[press]]
+button = "ack"
+at_s = 25.0
+[[press]]
+button = "start"
+at_s = 25.5
+
+[[press]]
+button = "estop"
+at_s = 54.0
+hold_s = 0.5
+[[press]]
+button = "ack"
+at_s = 55.0
+[[press]]
+button = "start"
+at_s = 55.5
+
+[[press]]
+button = "stop"
+at_s = 70.0
+hold_s = 0.5
+[[press]]
+button = "start"
+at_s = 80.0
+"""
+FEATURES_SECONDS = 95.0
+FLAG_DONE, FLAG_FINISH, FLAG_RESUME = 1, 2, 4
+
+
+def counts(signal: io.Analog, value: float) -> int:
+    """The signed Modbus count of a level, as the PLC decodes it."""
+    reg = signal.encode(value)
+    return reg - 0x10000 if signal.signed and reg >= 0x8000 else reg
+
+
+def run_features():
+    """One reference run; returns per-scan rows and the finished bottles."""
+    sim = Simulator(Scenario.from_toml(FEATURES_SCENARIO), driver="reference")
+    ref = sim.reference
+    rows: list[tuple[int, int, int, int]] = []  # code, level count, tank count, check
+    cur = {"seq": False, "flags": 0, "phase": None}
+    scan, go, finish, resume, sequence = ref.scan, ref._go, ref._finish, ref._resume, ref._sequence
+
+    def q_scan(inp):
+        c_fill = counts(io.LEVEL_FILL, inp.level_fill)
+        c_check = counts(io.LEVEL_CHECK, inp.level_check)
+        c_tank = counts(io.LEVEL_TANK, inp.level_tank)
+        q = dataclasses.replace(
+            inp,
+            level_fill=io.LEVEL_FILL.decode(c_fill & 0xFFFF),
+            level_check=io.LEVEL_CHECK.decode(c_check & 0xFFFF),
+            level_tank=io.LEVEL_TANK.decode(c_tank),
+        )
+        cur["flags"], cur["phase"] = 0, None
+        out = scan(q)
+        if cur["phase"] is not None:  # the line ran on this scan
+            ph = cur["phase"]
+            # Only the level the block reads in this phase is kept: the file
+            # stays small and the block must not read the other one.
+            lvl = c_fill if ph in (Phase.FILL, Phase.SETTLE) else c_check if ph == Phase.CHECK else 0
+            rows.append((ph * 8 + cur["flags"], lvl, c_tank))
+        return out
+
+    def q_go(phase):
+        if cur["seq"]:
+            cur["flags"] |= FLAG_DONE
+        go(phase)
+
+    def q_finish():
+        cur["flags"] |= FLAG_FINISH
+        finish()
+
+    def q_resume():
+        if not (ref.phase == Phase.TRANSFER_IN and ref._scans == 0):
+            cur["flags"] |= FLAG_RESUME
+        resume()
+
+    def q_sequence(inp):
+        cur["phase"], cur["seq"] = ref.phase, True
+        try:
+            sequence(inp)
+        finally:
+            cur["seq"] = False
+
+    ref.scan, ref._go, ref._finish, ref._resume, ref._sequence = (
+        q_scan, q_go, q_finish, q_resume, q_sequence
+    )
+    for _ in range(round(FEATURES_SECONDS / sim.dt)):
+        sim.tick()
+    return rows, ref.bottles, ref.setpoint_m, sim.scenario.params()
+
+
+def int_array(name: str, values, per_line: int = 16) -> str:
+    items = [str(int(v)) for v in values]
+    rows = [", ".join(items[i : i + per_line]) for i in range(0, len(items), per_line)]
+    body = ",\n      ".join(rows)
+    return f"    {name} : ARRAY[1..{len(items)}] OF DINT := [\n      {body}];\n"
+
+
+def bool_array(name: str, values) -> str:
+    items = ["TRUE" if v else "FALSE" for v in values]
+    rows = [", ".join(items[i : i + 10]) for i in range(0, len(items), 10)]
+    body = ",\n      ".join(rows)
+    return f"    {name} : ARRAY[1..{len(items)}] OF BOOL := [\n      {body}];\n"
+
+
+def cycle_features_file() -> str:
+    rows, bottles, sp, params = run_features()
+    tp, pl = params.tank, params.plc
+    nb, ns = len(bottles), len(rows)
+    codes, lvls, tanks = (np.array([r[i] for r in rows]) for i in range(3))
+    resumes = int(np.sum(codes & FLAG_RESUME > 0))
+    interrupted = sum(b.interrupted for b in bottles)
+    if resumes < 2 or interrupted < 2 or interrupted == nb:
+        raise RuntimeError(f"scenario no longer covers the stops: {resumes} resumes, {interrupted} interrupted")
+
+    def col(name):
+        return np.array([getattr(b, name) for b in bottles], dtype=float)
+
+    f4 = col("f4_slope_m_s")
+    f5, f6 = col("f5_sensor_gap_m"), col("f6_level_std_m")
+    f4_ok, st_ok = ~np.isnan(f4), ~np.isnan(f5)
+    feats = {
+        "e_f1": col("f1_transfer_s"),
+        "e_f2": col("f2_stroke_s"),
+        "e_f3": col("f3_fill_s"),
+        "e_f4": np.where(f4_ok, f4, 0.0),
+        "e_f5": np.where(st_ok, f5, 0.0),
+        "e_f6": np.where(st_ok, f6, 0.0),
+        "e_t1": col("t1_tank_level_m"),
+        "e_t2": col("t2_pump_cmd"),
+        "e_ck": col("s1_check_level_m"),
+    }
+    gap_lines = "".join(
+        f"        worst := MAX(worst, ABS(fc.{out} - {name}[b]));\n"
+        for name, out in (
+            ("e_f1", "f1_transfer_s"), ("e_f2", "f2_stroke_s"), ("e_f3", "f3_fill_s"),
+            ("e_t1", "t1_tank_level_m"), ("e_t2", "t2_pump_cmd"), ("e_ck", "check_level_m"),
+        )
+    )
+    head = (
+        "(* GENERATED by tools/gen_st_vectors.py - do not edit, run the script.\n"
+        "   F10: FB_CycleFeatures against softplc_lab.sequence.ReferenceSequence on a\n"
+        f"   recorded run: {ns} scans of the running line, {nb} bottles, {interrupted} of them\n"
+        "   interrupted by an emergency stop. Levels are the Modbus counts the PLC\n"
+        "   receives (0.01 mm for the bottles, 0.1 mm for the tank). The pump command\n"
+        "   comes from FB_TankPI on the same tank readings, as in the PLC program.\n"
+        "   code = phase * 8 + 1 (phase ends) + 2 (bottle out) + 4 (restart after a stop).\n"
+        "   lvl = fill level count in FILL and SETTLE, check level count in CHECK, else 0. *)\n\n"
+        "SETUP\n  VAR\n    pi : FB_TankPI;\n    fc : FB_CycleFeatures;\n  END_VAR\nEND_SETUP\n\n"
+    )
+    body = (
+        f"TEST 'FB_CycleFeatures equals the reference on {nb} bottles ({ns} scans)'\n"
+        "  VAR\n"
+        + int_array("code", codes)
+        + int_array("lvl", lvls)
+        + int_array("tank", tanks)
+        + "".join(array(k, v) for k, v in feats.items())
+        + bool_array("e_f4_ok", f4_ok)
+        + bool_array("e_st_ok", st_ok)
+        + bool_array("e_int", [b.interrupted for b in bottles])
+        + "    k : DINT;\n    b : DINT;\n    level : LREAL;\n    worst : LREAL;\n"
+        "    worst_f4 : LREAL;\n    worst_f56 : LREAL;\n    bad_flags : DINT;\n    extra : DINT;\n"
+        "  END_VAR\n"
+        "  (* STruC++ 1.0.0 ignores an ASSERT nested in FOR or IF: the loop only\n"
+        "     keeps the worst gaps and counts, the asserts come after it. *)\n"
+        f"  FOR k := 1 TO {ns} DO\n"
+        f"    pi(measured := DINT_TO_LREAL(tank[k]) * {lreal(io.LEVEL_TANK.per_count)}, setpoint := {lreal(tp.setpoint_m)},\n"
+        f"       kp := {lreal(tp.kp_per_m)}, ti := {lreal(tp.ti_s)}, dt := {lreal(pl.scan_s)}, init_cmd := 0.0);\n"
+        f"    level := DINT_TO_LREAL(lvl[k]) * {lreal(io.LEVEL_FILL.per_count)};\n"
+        "    fc(phase := DINT_TO_INT(code[k] / 8), done := (code[k] MOD 2) = 1,\n"
+        "       finish := ((code[k] / 2) MOD 2) = 1, resume := ((code[k] / 4) MOD 2) = 1,\n"
+        "       level_fill := level, level_check := level,\n"
+        f"       level_tank := DINT_TO_LREAL(tank[k]) * {lreal(io.LEVEL_TANK.per_count)}, pump := pi.cmd,\n"
+        f"       setpoint := {lreal(sp)}, dt := {lreal(pl.scan_s)},\n"
+        f"       slope_skip_scans := {pl.slope_skip_scans}, settle_sample_from := {pl.settle_sample_from});\n"
+        "    IF fc.ready THEN\n"
+        "      b := b + 1;\n"
+        f"      IF b <= {nb} THEN\n"
+        + gap_lines
+        + "        IF e_f4_ok[b] THEN\n"
+        "          worst_f4 := MAX(worst_f4, ABS(fc.f4_slope_m_s - e_f4[b]));\n"
+        "        END_IF;\n"
+        "        IF e_st_ok[b] THEN\n"
+        "          worst_f56 := MAX(worst_f56, ABS(fc.f5_sensor_gap_m - e_f5[b]));\n"
+        "          worst_f56 := MAX(worst_f56, ABS(fc.f6_level_std_m - e_f6[b]));\n"
+        "        END_IF;\n"
+        "        IF (fc.f4_valid <> e_f4_ok[b]) OR (fc.settle_valid <> e_st_ok[b])\n"
+        "           OR (fc.interrupted <> e_int[b]) THEN\n"
+        "          bad_flags := bad_flags + 1;\n"
+        "        END_IF;\n"
+        "      ELSE\n"
+        "        extra := extra + 1;\n"
+        "      END_IF;\n"
+        "    END_IF;\n"
+        "  END_FOR;\n"
+        f"  ASSERT_EQ(b, {nb}, 'ECHEC nombre de bouteilles terminees');\n"
+        "  ASSERT_EQ(extra, 0, 'ECHEC bouteilles en trop');\n"
+        "  ASSERT_EQ(bad_flags, 0, 'ECHEC drapeaux f4_valid, settle_valid ou interrupted differents');\n"
+        f"  ASSERT_LE(worst, {TOL}, 'ECHEC f1 f2 f3 t1 t2 ou niveau controle differents de la reference');\n"
+        f"  ASSERT_LE(worst_f4, {TOL}, 'ECHEC pente f4 differente de la reference');\n"
+        f"  ASSERT_LE(worst_f56, {TOL}, 'ECHEC f5 ou f6 differents de la reference');\n"
+        "  (* Same IEEE doubles in the same order: the gaps are expected to be exactly 0. *)\n"
+        "  ASSERT_EQ(worst, 0.0, 'ECHEC ecart non nul sur f1 f2 f3 t1 t2');\n"
+        "  ASSERT_EQ(worst_f4, 0.0, 'ECHEC ecart non nul sur f4');\n"
+        "  ASSERT_EQ(worst_f56, 0.0, 'ECHEC ecart non nul sur f5 f6');\n"
+        "END_TEST\n"
+    )
+    return head + body
+
+
+FILES = {
+    TESTS / "test_tank_pi_vectors.st": tank_pi_file,
+    TESTS / "test_cycle_features_vectors.st": cycle_features_file,
+}
 
 
 def main() -> int:
