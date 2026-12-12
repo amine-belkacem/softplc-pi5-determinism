@@ -456,6 +456,20 @@ the new target), against 11 of 15 with 6.25 mm (the PLC rejected 12 of the
 14 bottles that finished). That is an estimate on the run used for the
 calibration, not a new run.
 
+Check run with 11.1 mm (same day, same bench, same scenario and seed,
+`results/j2/openplc_check_11mm_*`): 16 bottles, 13 good and 3 rejected,
+against 2 good and 12 rejected before. None of the 16 had foam, so the 3
+rejects are good bottles sorted out. The overfill was 12.5 mm on average this
+time (standard deviation 2.0 mm, 9.0 to 15.6 mm), 1.4 mm more than an hour
+earlier: the link delay itself moves from one session to the next. The 3
+rejected bottles are the ones above 15.1 mm (15.3, 15.5 and 16.0 mm at the
+check station). The simulator's watchdog also fired once, at 89.5 s:
+`PLC_ALIVE` stood still for more than 0.5 s, the outputs fell to 0 for one
+trace sample (the conveyor stopped while a bottle was travelling, no fill was
+cut) and the line went on. Both observations support amendment A8: on this
+Wi-Fi link the sort decision cannot meet F3, and the stalls are a case for the
+J3 watchdogs.
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why
