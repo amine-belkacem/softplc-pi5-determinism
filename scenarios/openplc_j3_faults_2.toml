@@ -1,0 +1,35 @@
+# J3 on OpenPLC, second run: OpenPLC's Modbus master took 15 s to connect in
+# the first one, so the faults start after 20 s. Clamp jam, then valve leak.
+#   softplc-sim --scenario scenarios/openplc_j3_faults_2.toml --driver plc --host 0.0.0.0
+seed = 1801
+duration_s = 70.0
+
+[[press]]
+button = "ack"
+at_s = 20.0
+[[press]]
+button = "start"
+at_s = 21.0
+
+[[fault]]
+kind = "clamp_jam"
+start_s = 21.0
+end_s = 27.0
+[[press]]
+button = "ack"
+at_s = 28.0
+[[press]]
+button = "start"
+at_s = 28.5
+
+[[fault]]
+kind = "valve_leak"
+start_s = 35.0
+end_s = 50.0
+leak = 0.1
+[[press]]
+button = "ack"
+at_s = 52.0
+[[press]]
+button = "start"
+at_s = 52.5

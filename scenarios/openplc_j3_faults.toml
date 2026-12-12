@@ -1,0 +1,62 @@
+# J3 on OpenPLC: a few faults on the real bench, each acknowledged and the
+# line started again. The PLC starts in FAULT (every input reads 0 before the
+# first poll), hence the first acknowledgement.
+#   softplc-sim --scenario scenarios/openplc_j3_faults.toml --driver plc --host 0.0.0.0
+seed = 1800
+duration_s = 75.0
+
+[[press]]
+button = "ack"
+at_s = 5.0
+[[press]]
+button = "start"
+at_s = 6.0
+
+# clamp jammed for the first clamping (about 7 s)
+[[fault]]
+kind = "clamp_jam"
+start_s = 6.0
+end_s = 12.0
+[[press]]
+button = "ack"
+at_s = 13.0
+[[press]]
+button = "start"
+at_s = 13.5
+
+# 10 % valve leak
+[[fault]]
+kind = "valve_leak"
+start_s = 20.0
+end_s = 35.0
+leak = 0.1
+[[press]]
+button = "ack"
+at_s = 37.0
+[[press]]
+button = "start"
+at_s = 37.5
+
+# emergency stop
+[[press]]
+button = "estop"
+at_s = 45.0
+hold_s = 0.5
+[[press]]
+button = "ack"
+at_s = 47.0
+[[press]]
+button = "start"
+at_s = 47.5
+
+# lost link for 1 s
+[[fault]]
+kind = "comm_loss"
+start_s = 55.0
+end_s = 56.0
+[[press]]
+button = "ack"
+at_s = 58.0
+[[press]]
+button = "start"
+at_s = 58.5

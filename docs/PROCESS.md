@@ -531,6 +531,34 @@ Checks:
   nothing, an S3 check that forgets the steps after the gate, a leak
   threshold ten times too wide.
 
+### Alarms on OpenPLC (J3, 2026-12-12, Wi-Fi bench)
+
+`ProductionMain` with its alarms uploaded to the Pi, two runs with the
+simulator (`results/j3/`, scenarios `openplc_j3_faults*.toml`):
+
+- After an upload, OpenPLC's Modbus master took about 15 s to reach the
+  simulator. Until then it reads every input at 0, so the program latched
+  ESTOP, MOTOR_TRIP and COMM_LOSS, as intended; the second scenario starts its
+  faults after 20 s for that reason.
+- Raised as expected: ESTOP (cleared by the acknowledgement once released),
+  CLAMP_JAM 1.5 s after the clamp was commanded (22.3 s to 23.8 s, traces
+  sampled every 100 ms), VALVE_LEAK at the end of the first settle after the
+  leak started (35 s to 38.1 s), COMM_LOSS during the 1 s link cut, with the
+  simulator dropping the outputs 0.5 s after the cut (its bench default).
+- After the link cut and the restart, SENSOR_STUCK at 59.3 s: the bottle was
+  between the two stations while the program waited for it elsewhere. During
+  the cut OpenPLC's master kept the last inputs it had read
+  (keep-last-value), so the program ran on stale inputs until COMM_LOSS. The
+  alarm caught the mismatch. Reading every input as 0 on a lost link
+  (`set-to-zero`) would stop the line on the first failed poll, through the
+  normally closed contacts; it is left as it is until the bench value of the
+  link watchdog is measured at J5.
+- COMM_LOSS also rose with no injected fault: once in the first run (60.4 s,
+  simulator never more than 20 ms late, so the link) and twice in the second,
+  where the simulator itself fell 120 ms behind once (164 late steps, one
+  resync), so the PC may share the blame there. This is what amendment A9
+  expected: 100 ms is too short for this Wi-Fi bench.
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why
