@@ -162,6 +162,55 @@ def record(scenario: Scenario, seconds: float, in_flight_m: float | None = None)
     return meta, rows
 
 
+# --- one scan per step: the gated program --------------------------------------
+
+# Two registers appended after the map, used by the replay only: the PC gives
+# the step number, the PLC answers with the last step it executed. They are
+# not part of docs/IO_MAP.md: the production program never sees them.
+STEP_IW = len(IN_WORDS)  # %IW4
+ACK_QW = len(OUT_WORDS)  # %QW2
+
+
+def gate_program(text: str, name: str = "ReplayMain") -> str:
+    """Wrap a PROGRAM so that its body runs once per new replay step.
+
+    The body is the code after the program's last END_VAR. It runs only on
+    the scan where the step register changes, then the step is copied to
+    the acknowledgement register. Between steps the located outputs keep
+    their values, so the PLC holds the outputs of the last executed step.
+    """
+    import re
+
+    m = re.search(r"^\s*PROGRAM\s+(\w+)", text, re.M)
+    if not m:
+        raise ValueError("no PROGRAM in the source")
+    end = re.search(r"^\s*END_PROGRAM\b", text, re.M)
+    last_var = list(re.finditer(r"^\s*END_VAR\b.*$", text[: end.start()], re.M))
+    if not last_var:
+        raise ValueError("the PROGRAM has no VAR block")
+    first_var = re.search(r"^\s*VAR\s*$", text[m.end() : end.start()], re.M)
+    if not first_var:
+        raise ValueError("the PROGRAM needs a plain VAR block for the replay registers")
+    body_start = last_var[-1].end()
+    body = text[body_start : end.start()]
+    var_line_end = m.end() + first_var.end()
+    extra = (
+        f"\n    replay_step AT %IW{STEP_IW} : UINT;   (* replay only: step number from the PC *)\n"
+        f"    replay_ack  AT %QW{ACK_QW} : UINT;   (* replay only: last step executed *)\n"
+        "    replay_last : UINT;"
+    )
+    head = text[: m.start()] + "PROGRAM " + name + text[m.end() : var_line_end] + extra + text[var_line_end:body_start]
+    indented = "\n".join(("  " + line) if line.strip() else line for line in body.splitlines())
+    return (
+        head
+        + "\n  (* Replay: the original body runs once per new step (softplc_lab.replay). *)\n"
+        + "  IF replay_step <> replay_last THEN"
+        + indented
+        + "\n    replay_last := replay_step;\n    replay_ack := replay_step;\n  END_IF;\n"
+        + text[end.start() :]
+    )
+
+
 # --- replay with STruC++ ----------------------------------------------------------
 
 
@@ -177,6 +226,7 @@ using namespace strucpp;
 
 static const int N_IW = {n_iw};
 static const int N_QW = {n_qw};
+static const int STEP_IW = {step_iw};
 
 int main(int argc, char** argv) {{
     if (argc != 3) {{ std::fprintf(stderr, "usage: replay IN OUT\n"); return 2; }}
@@ -206,6 +256,9 @@ int main(int argc, char** argv) {{
                 *static_cast<bool*>(d.pointer) = (ix >> (d.byte_index * 8 + d.bit_index)) & 1u;
             }} else if (d.size == LocatedSize::Word && d.byte_index < N_IW) {{
                 uint16_t w = (uint16_t)v[2 + d.byte_index];
+                std::memcpy(d.pointer, &w, 2);
+            }} else if (d.size == LocatedSize::Word && d.byte_index == STEP_IW) {{
+                uint16_t w = (uint16_t)v[0];  // replay step = scan number (gated programs)
                 std::memcpy(d.pointer, &w, 2);
             }}
         }}
@@ -261,7 +314,8 @@ def build(sources: list[Path], program: str, workdir: Path, gpp: str = "g++") ->
     subprocess.run([strucpp, *map(str, sources), "-o", str(cpp)], check=True, capture_output=True, text=True)
     driver = workdir / "driver.cpp"
     driver.write_text(
-        DRIVER.format(header="program.hpp", program=program.upper(), n_iw=len(IN_WORDS), n_qw=len(OUT_WORDS)),
+        DRIVER.format(header="program.hpp", program=program.upper(), n_iw=len(IN_WORDS), n_qw=len(OUT_WORDS),
+                      step_iw=STEP_IW),
         encoding="utf-8",
     )
     exe = workdir / ("replay.exe" if os.name == "nt" else "replay")
@@ -303,6 +357,128 @@ def compare(rows: list[Row], got: list[tuple[int, int, tuple[int, ...]]]) -> Com
     return Comparison(len(rows), wrong, first, detail)
 
 
+# --- replay on OpenPLC ----------------------------------------------------------
+
+
+def openplc_project(source: Path, program: str, host: str, port: int, out: Path) -> Path:
+    """An OpenPLC Editor project that runs ``program`` gated by the replay step.
+
+    Copies the function blocks and device files of ``source``, writes the gated
+    program as ReplayMain and a remote device with the two replay registers.
+    The result is uploaded like any project (tools/upload_plc.ps1).
+    """
+    from .openplc_device import device
+
+    if out.exists():
+        shutil.rmtree(out)
+    shutil.copytree(source / "pous" / "function-blocks", out / "pous" / "function-blocks")
+    (out / "pous" / "programs").mkdir(parents=True)
+    text = (source / "pous" / "programs" / f"{program}.st").read_text(encoding="utf-8")
+    (out / "pous" / "programs" / "ReplayMain.st").write_text(gate_program(text), encoding="utf-8", newline="\n")
+    (out / "devices" / "remote").mkdir(parents=True)
+    for name in ("configuration.json", "pin-mapping.json"):
+        shutil.copy(source / "devices" / name, out / "devices" / name)
+    dev = device(host, port, extra_words=("step", "ack"))
+    (out / "devices" / "remote" / "simulator.json").write_text(json.dumps(dev, indent=2) + "\n", encoding="utf-8")
+    proj = json.loads((source / "project.json").read_text(encoding="utf-8"))
+    proj["meta"]["name"] = "replay"
+    for inst in proj["data"]["configuration"]["resource"]["instances"]:
+        inst["program"] = "ReplayMain"
+    (out / "project.json").write_text(json.dumps(proj, indent=2) + "\n", encoding="utf-8")
+    return out
+
+
+class ReplayServer:
+    """The register map plus the replay registers, served to OpenPLC's master."""
+
+    def __init__(self, host: str, port: int) -> None:
+        import asyncio
+        import threading
+
+        from pymodbus.datastore import ModbusDeviceContext, ModbusSequentialDataBlock, ModbusServerContext
+        from pymodbus.server import ModbusTcpServer
+
+        # Blocks start at 1: pymodbus 3.11 adds 1 to every address (as in simulator.py).
+        self.device = ModbusDeviceContext(
+            di=ModbusSequentialDataBlock(1, [False] * len(IN_BITS)),
+            ir=ModbusSequentialDataBlock(1, [0] * (len(IN_WORDS) + 1)),
+            co=ModbusSequentialDataBlock(1, [False] * len(OUT_BITS)),
+            hr=ModbusSequentialDataBlock(1, [0] * (len(OUT_WORDS) + 1)),
+        )
+        self._loop = asyncio.new_event_loop()
+        self._stop = threading.Event()
+        ready = threading.Event()
+
+        async def serve():
+            ctx = ModbusServerContext(devices=self.device, single=True)
+            server = ModbusTcpServer(ctx, address=(host, port))
+            await server.serve_forever(background=True)
+            ready.set()
+            while not self._stop.is_set():
+                await asyncio.sleep(0.05)
+            await server.shutdown()
+
+        def run():
+            asyncio.set_event_loop(self._loop)
+            self._loop.run_until_complete(serve())
+
+        self._thread = threading.Thread(target=run, name="replay-modbus", daemon=True)
+        self._thread.start()
+        if not ready.wait(5.0):
+            raise RuntimeError("the Modbus server did not start")
+
+    def set_inputs(self, row: Row) -> None:
+        self.device.setValues(2, 0, [bool((row.ix >> i) & 1) for i in range(len(IN_BITS))])
+        self.device.setValues(4, 0, list(row.iw))
+
+    def set_step(self, step: int) -> None:
+        self.device.setValues(4, STEP_IW, [step & 0xFFFF])
+
+    def ack(self) -> int:
+        return self.device.getValues(3, ACK_QW, 1)[0]
+
+    def outputs(self) -> tuple[int, tuple[int, ...]]:
+        coils = self.device.getValues(1, 0, len(OUT_BITS))
+        qx = sum(1 << i for i, b in enumerate(coils) if b)
+        return qx, tuple(self.device.getValues(3, 0, len(OUT_WORDS)))
+
+    def close(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=5.0)
+
+
+def replay_openplc(
+    rows: list[Row], server: ReplayServer, settle_s: float = 0.05, ack_timeout_s: float = 2.0,
+    first_timeout_s: float = 60.0, progress=None,
+) -> list[tuple[int, int, tuple[int, ...]]]:
+    """Step through ``rows``: inputs, wait, step, wait for the PLC's ack, wait, outputs.
+
+    The waits cover the Modbus master polling each table on its own cycle:
+    inputs are in place before the step number changes, and the coils of the
+    executed step have been written before they are read.
+    """
+    import time
+
+    got = []
+    for i, row in enumerate(rows):
+        if row.scan > 0xFFFF:
+            raise ValueError("more than 65535 steps: the step register would wrap")
+        server.set_inputs(row)
+        time.sleep(settle_s)
+        server.set_step(row.scan)
+        limit = time.perf_counter() + (first_timeout_s if i == 0 else ack_timeout_s)
+        while server.ack() != row.scan:
+            if time.perf_counter() > limit:
+                raise TimeoutError(f"no acknowledgement of step {row.scan} (last ack {server.ack()})")
+            time.sleep(0.002)
+        time.sleep(settle_s)
+        qx, qw = server.outputs()
+        got.append((row.scan, qx, qw))
+        if progress and row.scan % 100 == 0:
+            progress(row.scan)
+    return got
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -318,7 +494,43 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--workdir", type=Path, default=Path("build/replay"))
     st.add_argument("--out", type=Path, help="where to write the replayed outputs")
     st.add_argument("sources", type=Path, nargs="+")
+    proj = sub.add_parser("openplc-project", help="write the OpenPLC project that replays a program")
+    proj.add_argument("--source", type=Path, default=Path("plc/production"))
+    proj.add_argument("--program", default="ProductionMain")
+    proj.add_argument("--host", required=True, help="this PC, as the Pi reaches it")
+    proj.add_argument("--port", type=int, default=5020)
+    proj.add_argument("--out", type=Path, default=Path("build/openplc_replay"))
+    op = sub.add_parser("openplc", help="replay a recording on OpenPLC (after uploading openplc-project)")
+    op.add_argument("--recording", type=Path, required=True)
+    op.add_argument("--limit", type=int, help="replay only the first N scans")
+    op.add_argument("--host", default="0.0.0.0")
+    op.add_argument("--port", type=int, default=5020)
+    op.add_argument("--settle", type=float, default=0.05, metavar="S")
+    op.add_argument("--out", type=Path, required=True, help="replayed outputs (CSV)")
     args = ap.parse_args(argv)
+
+    if args.cmd == "openplc-project":
+        out = openplc_project(args.source, args.program, args.host, args.port, args.out)
+        print(f"wrote {out}: upload it, then run softplc-replay openplc")
+        return 0
+
+    if args.cmd == "openplc":
+        _, rows = read(args.recording)
+        rows = rows[: args.limit] if args.limit else rows
+        server = ReplayServer(args.host, args.port)
+        print(f"replay server on {args.host}:{args.port}, {len(rows)} steps; waiting for OpenPLC")
+        try:
+            got = replay_openplc(rows, server, args.settle, progress=lambda k: print(f"  step {k}", flush=True))
+        finally:
+            server.close()
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text("".join(f"{k},{qx},{','.join(map(str, qw))}\n" for k, qx, qw in got), encoding="utf-8")
+        c = compare(rows, got)
+        if c.wrong:
+            print(f"ECHEC {c.wrong} of {c.scans} steps differ, first: {c.detail}")
+            return 1
+        print(f"OK {c.scans} steps on OpenPLC, every output equal to the recording")
+        return 0
 
     if args.cmd == "record":
         meta, rows = record(Scenario.load(args.scenario), args.seconds, args.in_flight)

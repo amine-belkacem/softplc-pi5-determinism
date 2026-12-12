@@ -70,3 +70,57 @@ def test_production_program_replays_the_reference(tmp_path):
     exe = replay.build(sources, "ProductionMain", tmp_path / "w", os.environ.get("GPP", "g++"))
     c = replay.compare(rows, replay.run(exe, rec, tmp_path / "out.csv"))
     assert c.wrong == 0, f"ECHEC {c.wrong} scans differents, {c.detail}"
+
+
+def test_gated_program_runs_its_body_once_per_new_step():
+    text = (ROOT / "plc" / "production" / "pous" / "programs" / "ProductionMain.st").read_text(encoding="utf-8")
+    gated = replay.gate_program(text)
+    assert gated.count("PROGRAM ReplayMain") == 1, "ECHEC le programme doit s'appeler ReplayMain"
+    assert "replay_step AT %IW4 : UINT;" in gated, "ECHEC registre de pas attendu en %IW4"
+    assert "replay_ack  AT %QW2 : UINT;" in gated, "ECHEC registre d'acquittement attendu en %QW2"
+    body = gated[gated.index("IF replay_step <> replay_last THEN") : gated.index("END_PROGRAM")]
+    for line in ("line(s1_entry := s1_entry", "plc_alive := plc_alive + 1;", "replay_ack := replay_step;"):
+        assert line in body, f"ECHEC '{line}' doit etre dans le corps garde par le pas"
+
+
+def test_openplc_handshake_against_a_fake_plc(tmp_path):
+    """A Modbus client that behaves like the gated program: it answers each new
+    step with the recorded outputs of that step, on separate polls like OpenPLC's
+    master (bits, then words, then outputs)."""
+    import threading
+    import time
+
+    from pymodbus.client import ModbusTcpClient
+
+    rows = [replay.Row(k, k % 7, (k, 2 * k, 3 * k, k), (k * 5) % 64, (k, 100 + k)) for k in range(1, 41)]
+    port = 15020 + os.getpid() % 1000
+    server = replay.ReplayServer("127.0.0.1", port)
+    stop = threading.Event()
+
+    def fake_plc():
+        client = ModbusTcpClient("127.0.0.1", port=port)
+        client.connect()
+        last = 0
+        while not stop.is_set():
+            client.read_discrete_inputs(0, count=len(replay.IN_BITS))
+            words = client.read_input_registers(0, count=replay.STEP_IW + 1).registers
+            step = words[replay.STEP_IW]
+            if step != last and step != 0:
+                r = rows[step - 1]
+                assert tuple(words[: replay.STEP_IW]) == r.iw  # inputs were in place before the step
+                client.write_registers(0, [*r.qw, step])
+                client.write_coils(0, [bool((r.qx >> i) & 1) for i in range(len(replay.OUT_BITS))])
+                last = step
+            time.sleep(0.005)
+        client.close()
+
+    t = threading.Thread(target=fake_plc, daemon=True)
+    t.start()
+    try:
+        got = replay.replay_openplc(rows, server, settle_s=0.02, first_timeout_s=10.0)
+    finally:
+        stop.set()
+        t.join(timeout=5.0)
+        server.close()
+    c = replay.compare(rows, got)
+    assert c.wrong == 0, f"ECHEC {c.wrong} pas differents, {c.detail}"
