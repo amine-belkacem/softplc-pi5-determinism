@@ -383,8 +383,36 @@ whose stop button does nothing from scan 4314 on. The CI records again on
 Linux, checks that the file is byte for byte the committed one, replays it,
 and requires the restart mutant to fail.
 
-Replay on OpenPLC, where the Modbus polling is not synchronous with the scan,
-is still to do: it needs the step-counter handshake of the specification.
+### Replay on OpenPLC
+
+On OpenPLC the Modbus master polls each table on its own cycle, not in step
+with the scan, so the program cannot simply run free. `gate_program` wraps
+any PROGRAM of the register map so that its body runs once per new replay
+step: the PC writes the step number in `%IW4`, the PLC copies it to `%QW2`
+after the scan that used it. These two registers are appended after the map
+for the replay only; `docs/IO_MAP.md` does not change. Replayed with
+STruC++, the gated `ProductionMain` gives the 6000 recorded scans, so the
+wrapper changes nothing but the pace.
+
+`softplc-replay openplc-project` writes the OpenPLC project (function blocks,
+gated program, remote device with the two extra registers) to upload with
+`tools/upload_plc.ps1`; `softplc-replay openplc` serves the registers and, for
+each recorded scan: sets the inputs, waits 50 ms so the master has read both
+input tables, changes the step, waits for the acknowledgement, waits 50 ms
+so the coils of that scan have been written, then reads the outputs. A fresh
+upload starts the program from its initial state; a second replay needs a new
+upload.
+
+First replay on the Pi (2026-12-12, same Wi-Fi bench): the first 1500 scans of
+`replay_f16_reference.csv` (start, emergency stop during a fill, ack, restart
+from the clamp; 327 scans with the valve open, 150 with the fault lamp).
+Every output of every step equals the recording
+(`results/j2/replay_f16_openplc_1500.csv`). It took 15 minutes, about 0.6 s per
+step; the OpenPLC log shows 30 failed connection attempts and a few requests
+retried during the run, which the handshake absorbs: a step only counts once
+its acknowledgement is back. The order of events is exact, the timing is not,
+as the specification says: a sequence that depends on exact timing is
+replayed with STruC++.
 
 ## First run on OpenPLC (J2, 2026-12-12)
 
