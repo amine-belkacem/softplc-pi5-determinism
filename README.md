@@ -30,6 +30,8 @@ until it comes from a measurement that can be replayed with the scripts here.
 | `src/softplc_lab/plant/falsify.py`, `watermark.py` | Sensor falsification hook (F15) and watermark input on the pump command (F17), both off by default |
 | `scenarios/` | TOML scenarios: seed, drift, operator presses, faults, communication loss |
 | `plc/` | IEC 61131-3 Structured Text programs and their ST unit tests |
+| `plc/production/` | The J2 PLC program: `FB_ProductionLine` (Grafcet and modes), `FB_TankPI`, `FB_CycleFeatures`, `ProductionMain` (register map) |
+| `tools/gen_st_vectors.py` | Generates the ST test vectors from the Python reference |
 | `pi/` | Scripts that run on the Raspberry Pi |
 | `docs/SPEC.md` | Requirements, pass criteria fixed before measuring, amendments |
 | `docs/IO_MAP.md` | Modbus addresses, units and seed ranges, generated from `src/softplc_lab/io_map.py` |

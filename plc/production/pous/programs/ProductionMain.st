@@ -1,0 +1,59 @@
+PROGRAM ProductionMain
+  (* J2 PLC program: FB_ProductionLine on the register map of docs/IO_MAP.md.
+     The simulator is the Modbus server (remote I/O); OpenPLC polls it with
+     its Modbus master plugin, which fills these located variables.
+
+     PLC_ALIVE (%QW0) counts the scans so the simulator can tell a running PLC
+     from a frozen one; SIM_ALIVE (%IW3) is read for the same purpose in the
+     other direction, and its watchdog comes with the other ones at J3. *)
+  VAR
+    s1_entry        AT %IX0.0 : BOOL;
+    s2_fill         AT %IX0.1 : BOOL;
+    s3_check        AT %IX0.2 : BOOL;
+    s4_gate         AT %IX0.3 : BOOL;
+    s5_good         AT %IX0.4 : BOOL;
+    s6_reject       AT %IX0.5 : BOOL;
+    clamp_extended  AT %IX0.6 : BOOL;
+    clamp_retracted AT %IX0.7 : BOOL;
+    eject_extended  AT %IX1.0 : BOOL;
+    eject_retracted AT %IX1.1 : BOOL;
+    motor_ok        AT %IX1.2 : BOOL;
+    estop_ok        AT %IX1.3 : BOOL;
+    pb_start        AT %IX1.4 : BOOL;
+    pb_stop_ok      AT %IX1.5 : BOOL;
+    pb_ack          AT %IX1.6 : BOOL;
+    level_fill      AT %IW0 : INT;
+    level_check     AT %IW1 : INT;
+    level_tank      AT %IW2 : UINT;
+    sim_alive       AT %IW3 : UINT;
+
+    conveyor_run    AT %QX0.0 : BOOL;
+    fill_valve      AT %QX0.1 : BOOL;
+    clamp_extend    AT %QX0.2 : BOOL;
+    eject_extend    AT %QX0.3 : BOOL;
+    lamp_run        AT %QX0.4 : BOOL;
+    lamp_fault      AT %QX0.5 : BOOL;
+    plc_alive       AT %QW0 : UINT;
+    pump_speed      AT %QW1 : UINT;
+
+    line : FB_ProductionLine;
+  END_VAR
+
+  line(s1_entry := s1_entry, s2_fill := s2_fill, s3_check := s3_check,
+       s4_gate := s4_gate, s5_good := s5_good, s6_reject := s6_reject,
+       clamp_extended := clamp_extended, clamp_retracted := clamp_retracted,
+       eject_extended := eject_extended, eject_retracted := eject_retracted,
+       motor_ok := motor_ok, estop_ok := estop_ok,
+       pb_start := pb_start, pb_stop_ok := pb_stop_ok, pb_ack := pb_ack,
+       level_fill_raw := level_fill, level_check_raw := level_check,
+       level_tank_raw := level_tank);
+
+  conveyor_run := line.conveyor_run;
+  fill_valve := line.fill_valve;
+  clamp_extend := line.clamp_extend;
+  eject_extend := line.eject_extend;
+  lamp_run := line.lamp_run;
+  lamp_fault := line.lamp_fault;
+  pump_speed := line.pump_raw;
+  plc_alive := plc_alive + 1;   (* UINT wraps 65535 -> 0 *)
+END_PROGRAM

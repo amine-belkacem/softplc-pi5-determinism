@@ -364,9 +364,195 @@ def cycle_features_file() -> str:
     return head + body
 
 
+# --- FB_ProductionLine (J2 production program) ----------------------------------
+
+
+@dataclasses.dataclass(frozen=True)
+class BenchScenario(Scenario):
+    """A scenario with the two settings the vectors need and TOML does not carry."""
+
+    foam_prob: float = 0.0  # share of under-filled bottles (sorting)
+    phase_timeout_scans: int | None = None  # shorter blocked-step fault
+
+    def params(self) -> LineParams:
+        p = super().params()
+        p = dataclasses.replace(p, sorting=dataclasses.replace(p.sorting, foam_prob=self.foam_prob))
+        if self.phase_timeout_scans is not None:
+            p = dataclasses.replace(
+                p, plc=dataclasses.replace(p.plc, phase_timeout_scans=self.phase_timeout_scans)
+            )
+        return p
+
+
+# Production: the operator starts the line, a third of the bottles foam (so
+# some are rejected), the stop button lets the bottle finish, start again.
+LINE_RUN = """
+seed = 1204
+[[press]]
+button = "start"
+at_s = 0.5
+[[press]]
+button = "stop"
+at_s = 33.0
+hold_s = 0.5
+[[press]]
+button = "start"
+at_s = 40.0
+"""
+# Faults: emergency stop in the middle of a bottle, thermal trip, then a
+# jammed clamp that blocks its step until the (shortened) timeout. Each one is
+# acknowledged and the line started again.
+LINE_FAULTS = """
+seed = 1201
+[[press]]
+button = "start"
+at_s = 0.5
+[[press]]
+button = "estop"
+at_s = 9.0
+hold_s = 0.5
+[[press]]
+button = "ack"
+at_s = 10.5
+[[press]]
+button = "start"
+at_s = 11.0
+[[fault]]
+kind = "motor_trip"
+start_s = 17.0
+end_s = 19.0
+[[press]]
+button = "ack"
+at_s = 20.0
+[[press]]
+button = "start"
+at_s = 20.5
+[[fault]]
+kind = "clamp_jam"
+start_s = 27.0
+end_s = 32.0
+[[press]]
+button = "ack"
+at_s = 33.0
+[[press]]
+button = "start"
+at_s = 33.5
+"""
+LINE_CASES = (
+    ("production with rejects and a stop", LINE_RUN, 50.0, {"foam_prob": 0.3}),
+    ("stops and faults", LINE_FAULTS, 42.0, {"phase_timeout_scans": 300}),
+)
+IN_BITS = tuple(sig.name.lower() for sig in io.signals_in(io.Table.INPUT_BIT))
+OUT_BITS = tuple(sig.name.lower() for sig in io.signals_in(io.Table.OUTPUT_BIT))
+
+
+def run_line(text: str, seconds: float, extra: dict):
+    """Reference run seen from the PLC's registers: inputs and outputs per scan."""
+    scenario = dataclasses.replace(BenchScenario.from_toml(text), **extra)
+    sim = Simulator(scenario, driver="reference")
+    ref = sim.reference
+    scan = ref.scan
+    rows = []
+
+    def q_scan(inp):
+        c_fill = counts(io.LEVEL_FILL, inp.level_fill)
+        c_check = counts(io.LEVEL_CHECK, inp.level_check)
+        c_tank = counts(io.LEVEL_TANK, inp.level_tank)
+        q = dataclasses.replace(
+            inp,
+            level_fill=io.LEVEL_FILL.decode(c_fill & 0xFFFF),
+            level_check=io.LEVEL_CHECK.decode(c_check & 0xFFFF),
+            level_tank=io.LEVEL_TANK.decode(c_tank),
+        )
+        out = scan(q)
+        bits_in = sum(1 << i for i, name in enumerate(IN_BITS) if getattr(q, name))
+        bits_out = sum(1 << i for i, name in enumerate(OUT_BITS) if getattr(out, name))
+        pump = io.PUMP_SPEED.encode(out.pump_speed)
+        rows.append((bits_in, c_fill, c_check, c_tank, bits_out + 64 * pump, ref.mode.name))
+        return out
+
+    ref.scan = q_scan
+    for _ in range(round(seconds / sim.dt)):
+        sim.tick()
+    params = scenario.params()
+    good = sum(not b.s2_rejected for b in ref.bottles)
+    return rows, len(ref.bottles) - good, good, ref.setpoint_m, params
+
+
+def production_line_file() -> str:
+    parts = []
+    for name, text, seconds, extra in LINE_CASES:
+        rows, rejected, good, sp, params = run_line(text, seconds, extra)
+        ns = len(rows)
+        modes = [r[5] for r in rows]
+        pl, so, tp = params.plc, params.sorting, params.tank
+        seen = sorted(set(modes))
+        if name.startswith("production") and (rejected == 0 or "STOPPING" not in seen):
+            raise RuntimeError(f"{name}: no reject or no stop ({rejected}, {seen})")
+        if name.startswith("stops") and modes.count("FAULT") == 0:
+            raise RuntimeError(f"{name}: no fault")
+        in_names = ", ".join(f"{i} {n.upper()}" for i, n in enumerate(IN_BITS))
+        out_names = ", ".join(f"{i} {n.upper()}" for i, n in enumerate(OUT_BITS))
+        calls = "".join(
+            f"       {n} := ((inp[k] / {1 << i}) MOD 2) = 1,\n" for i, n in enumerate(IN_BITS)
+        )
+        outs = " + ".join(
+            f"BOOL_TO_DINT(line.{n}) * {1 << i}" for i, n in enumerate(OUT_BITS)
+        )
+        mode_counts = ", ".join(f"{m} {modes.count(m)}" for m in ("STOPPED", "RUNNING", "STOPPING", "FAULT"))
+        parts.append(
+            f"TEST 'FB_ProductionLine equals the reference sequence: {name} ({ns} scans)'\n"
+            f"  (* scans per mode: {mode_counts}; bottles: {good} good, {rejected} rejected *)\n"
+            "  VAR\n"
+            + int_array("inp", [r[0] for r in rows])
+            + int_array("fill", [r[1] for r in rows])
+            + int_array("check", [r[2] for r in rows])
+            + int_array("tank", [r[3] for r in rows])
+            + int_array("expected", [r[4] for r in rows])
+            + "    k : DINT;\n    got : DINT;\n    n : DINT;\n    wrong : DINT;\n    first_wrong : DINT;\n"
+            "  END_VAR\n"
+            "  (* No ASSERT inside the loop: STruC++ 1.0.0 would ignore it. *)\n"
+            f"  FOR k := 1 TO {ns} DO\n"
+            "    line(\n"
+            + calls
+            + "       level_fill_raw := DINT_TO_INT(fill[k]), level_check_raw := DINT_TO_INT(check[k]),\n"
+            "       level_tank_raw := DINT_TO_UINT(tank[k]),\n"
+            f"       setpoint := {lreal(sp)}, in_flight_m := {lreal(so.in_flight_m)},\n"
+            f"       tolerance_m := {lreal(so.tolerance_m)}, tank_setpoint := {lreal(tp.setpoint_m)},\n"
+            f"       settle_scans := {pl.settle_scans}, check_scans := {pl.check_scans},\n"
+            f"       phase_timeout_scans := {pl.phase_timeout_scans}, scan_s := {lreal(pl.scan_s)});\n"
+            f"    got := {outs} + UINT_TO_DINT(line.pump_raw) * 64;\n"
+            "    IF got <> expected[k] THEN\n"
+            "      wrong := wrong + 1;\n"
+            "      IF first_wrong = 0 THEN\n"
+            "        first_wrong := k;\n"
+            "      END_IF;\n"
+            "    END_IF;\n"
+            "    n := n + 1;\n"
+            "  END_FOR;\n"
+            f"  ASSERT_EQ(n, {ns}, 'ECHEC nombre de scans compares');\n"
+            "  ASSERT_EQ(first_wrong, 0, 'ECHEC premier scan ou les sorties different de la reference');\n"
+            "  ASSERT_EQ(wrong, 0, 'ECHEC scans dont les sorties different de la reference');\n"
+            f"  ASSERT_EQ(line.good, {good}, 'ECHEC bouteilles bonnes');\n"
+            f"  ASSERT_EQ(line.rejected, {rejected}, 'ECHEC bouteilles rejetees');\n"
+            "END_TEST\n"
+        )
+    head = (
+        "(* GENERATED by tools/gen_st_vectors.py - do not edit, run the script.\n"
+        "   J2: FB_ProductionLine against softplc_lab.sequence.ReferenceSequence, scan\n"
+        "   by scan, on runs of the live simulator seen through the Modbus registers.\n"
+        f"   inp: input bits, bit i = {in_names}.\n"
+        "   fill, check, tank: the three input registers (signed counts for the bottles).\n"
+        f"   expected: output bits ({out_names}) + 64 * PUMP_SPEED register. *)\n\n"
+        "SETUP\n  VAR\n    line : FB_ProductionLine;\n  END_VAR\nEND_SETUP\n\n"
+    )
+    return head + "\n".join(parts)
+
+
 FILES = {
     TESTS / "test_tank_pi_vectors.st": tank_pi_file,
     TESTS / "test_cycle_features_vectors.st": cycle_features_file,
+    TESTS / "test_production_line_vectors.st": production_line_file,
 }
 
 

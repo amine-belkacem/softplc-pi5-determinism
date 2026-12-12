@@ -49,7 +49,9 @@ FUNCTION_BLOCK FB_CycleFeatures
     f6_level_std_m  : LREAL;
     t1_tank_level_m : LREAL;
     t2_pump_cmd     : LREAL;
-    check_level_m   : LREAL;      (* mean CHECK level, known when CHECK ends *)
+    check_level_m   : LREAL;      (* mean CHECK level of the last finished bottle *)
+    bottle_check_m  : LREAL;      (* mean CHECK level of the bottle in progress, set
+                                     on the call where CHECK ends: the sort decision *)
     f4_valid        : BOOL;       (* FALSE: fewer than 5 fill points *)
     settle_valid    : BOOL;       (* FALSE: fewer than 2 settle points, f5 f6 unknown *)
     interrupted     : BOOL;
@@ -142,6 +144,7 @@ FUNCTION_BLOCK FB_CycleFeatures
       ck_s := ck_s + level_check;
       IF done THEN
         cur_check := ck_s / ck_n;
+        bottle_check_m := cur_check;
       END_IF;
   END_CASE;
 

@@ -147,3 +147,30 @@ jobs:
             echo "ECHEC: the vectors do not see a biased deviation"; exit 1
           fi
           echo "OK: the biased deviation is caught"
+      - name: Compile the J2 production program
+        run: |
+          mkdir -p build
+          strucpp plc/production/pous/function-blocks/FB_TankPI.st plc/production/pous/function-blocks/FB_CycleFeatures.st plc/production/pous/function-blocks/FB_ProductionLine.st plc/production/pous/programs/ProductionMain.st -o build/production.cpp
+      - name: FB_ProductionLine tests (hand-checked and scan by scan against the reference sequence)
+        run: |
+          B="plc/production/pous/function-blocks/FB_TankPI.st plc/production/pous/function-blocks/FB_CycleFeatures.st"
+          strucpp $B plc/production/pous/function-blocks/FB_ProductionLine.st --test plc/production/tests/test_production_line.st
+          strucpp $B plc/production/pous/function-blocks/FB_ProductionLine.st --test plc/production/tests/test_production_line_vectors.st
+      - name: A wrong hand-computed pump register must make the ST tests fail
+        run: |
+          B="plc/production/pous/function-blocks/FB_TankPI.st plc/production/pous/function-blocks/FB_CycleFeatures.st"
+          sed 's/ASSERT_EQ(line.pump_raw, 3502,/ASSERT_EQ(line.pump_raw, 3503,/' plc/production/tests/test_production_line.st > /tmp/test_production_line_falsified.st
+          grep -q "pump_raw, 3503" /tmp/test_production_line_falsified.st || { echo "ECHEC: sed did not falsify anything"; exit 1; }
+          if strucpp $B plc/production/pous/function-blocks/FB_ProductionLine.st --test /tmp/test_production_line_falsified.st; then
+            echo "ECHEC: the falsified production test passed"; exit 1
+          fi
+          echo "OK: the falsified production expectation is caught"
+      - name: A restart that forgets to clamp again must fail the production vectors
+        run: |
+          B="plc/production/pous/function-blocks/FB_TankPI.st plc/production/pous/function-blocks/FB_CycleFeatures.st"
+          sed 's/          phase := 1;/          phase := phase;/' plc/production/pous/function-blocks/FB_ProductionLine.st > /tmp/FB_ProductionLine_noreclamp.st
+          grep -q "phase := phase;" /tmp/FB_ProductionLine_noreclamp.st || { echo "ECHEC: sed did not break anything"; exit 1; }
+          if strucpp $B /tmp/FB_ProductionLine_noreclamp.st --test plc/production/tests/test_production_line_vectors.st; then
+            echo "ECHEC: the vectors do not see a restart without the clamp"; exit 1
+          fi
+          echo "OK: the restart without the clamp is caught"
