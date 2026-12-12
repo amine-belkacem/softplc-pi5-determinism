@@ -1,0 +1,15 @@
+# First run of the J2 program on OpenPLC: plain production, no fault.
+# Until OpenPLC's Modbus master has read the simulator once, the PLC sees every
+# input at 0, the normally closed emergency stop and thermal contacts included,
+# so it starts in FAULT (as it must). The operator acknowledges, then starts.
+#   softplc-sim --scenario scenarios/openplc_first_run.toml --driver plc --host 0.0.0.0
+seed = 1300
+duration_s = 120.0
+
+[[press]]
+button = "ack"
+at_s = 5.0
+
+[[press]]
+button = "start"
+at_s = 6.0

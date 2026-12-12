@@ -352,6 +352,39 @@ These two runs are also the first use of replay (F16): recorded inputs fed to
 an ST program scan by scan, its outputs compared with the recorded ones.
 Replay on OpenPLC and a tool to record any run come next.
 
+## First run on OpenPLC (J2, 2026-12-12)
+
+The production program was built and uploaded with `openplc-cli` (OpenPLC
+Editor 4.4.1) to the runtime on the Pi. Its Modbus master polls the simulator
+through the remote device `plc/production/devices/remote/simulator.json`,
+written by `tools/make_remote_device.py` from `io_map.py`: one I/O group per
+Modbus table, polled every 10 ms. The editor maps each group onto consecutive
+IEC addresses from its first point; the first free ones of a fresh project are
+exactly those of `docs/IO_MAP.md`. The build log confirms the image sizes:
+15 input bits, 6 output bits, 4 input words, 2 output words.
+
+Bench: PC and Pi on the same Wi-Fi (a phone hotspot), PC as Modbus server on
+port 5020, scenario `scenarios/openplc_first_run.toml` (seed 1300, 120 s,
+no foam). Results in `results/j2/`.
+
+- First attempt, without acknowledgement in the scenario: the PLC stayed in
+  FAULT. Before its Modbus master has read the simulator once, every input is
+  0, the normally closed emergency stop and thermal contacts included, so the
+  program goes to FAULT and waits for an acknowledgement. That is the
+  intended behaviour; the scenario now acknowledges at 5 s and starts at 6 s.
+- Second run: OpenPLC drives the line. 14 bottles in 120 s, 2 good and 12
+  rejected, although none was under-filled. Measured on the 15 bottles that
+  reached the check station, the liquid overshoots the set point by 11.1 mm
+  on average (standard deviation 2.0 mm, from 6.5 to 15.2 mm), against the
+  6.25 mm of liquid in flight the sort decision assumes. The extra 4.9 mm is
+  about 39 ms of delay between the level crossing the set point and the valve
+  closing (1.25 mm per 10 ms): polling of the input, the PLC scan, polling of
+  the output, all over Wi-Fi.
+
+So the J1 warning holds: the in-flight value must be measured on the bench.
+On this Wi-Fi link the spread alone (2.0 mm, range 8.7 mm) already exceeds
+the 4 mm tolerance, so recalibrating the mean is not enough for F3 here.
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why

@@ -1,0 +1,17 @@
+{
+  "driver": "plc",
+  "seed": 1300,
+  "simulated_s": 120.0,
+  "good": 2,
+  "rejected": 12,
+  "trace_samples": 1200,
+  "trace_sha256": "9106e4b438d372f8ba0c6ffed9fd45ed82d413e5ea0e503b69d26c1729c9c51e",
+  "stats": {
+    "steps": 12000,
+    "late_steps": 1,
+    "resyncs": 0,
+    "max_late_ms": 18.528110420447774,
+    "watchdog_trips": 1,
+    "server_restarts": 0
+  }
+}

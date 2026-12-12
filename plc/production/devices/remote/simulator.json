@@ -1,0 +1,247 @@
+{
+  "name": "simulator",
+  "protocol": "modbus-tcp",
+  "modbusTcpConfig": {
+    "transport": "tcp",
+    "host": "172.23.213.231",
+    "port": 5020,
+    "reconnect": true,
+    "timeout": 100,
+    "slaveId": 1,
+    "ioGroups": [
+      {
+        "id": "input_bit",
+        "name": "input_bit",
+        "functionCode": "2",
+        "cycleTime": 10,
+        "offset": "0",
+        "length": 15,
+        "errorHandling": "keep-last-value",
+        "ioPoints": [
+          {
+            "id": "input_bit_0",
+            "name": "input_bit_0",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX0.0",
+            "alias": "S1_ENTRY"
+          },
+          {
+            "id": "input_bit_1",
+            "name": "input_bit_1",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX0.1",
+            "alias": "S2_FILL"
+          },
+          {
+            "id": "input_bit_2",
+            "name": "input_bit_2",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX0.2",
+            "alias": "S3_CHECK"
+          },
+          {
+            "id": "input_bit_3",
+            "name": "input_bit_3",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX0.3",
+            "alias": "S4_GATE"
+          },
+          {
+            "id": "input_bit_4",
+            "name": "input_bit_4",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX0.4",
+            "alias": "S5_GOOD"
+          },
+          {
+            "id": "input_bit_5",
+            "name": "input_bit_5",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX0.5",
+            "alias": "S6_REJECT"
+          },
+          {
+            "id": "input_bit_6",
+            "name": "input_bit_6",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX0.6",
+            "alias": "CLAMP_EXTENDED"
+          },
+          {
+            "id": "input_bit_7",
+            "name": "input_bit_7",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX0.7",
+            "alias": "CLAMP_RETRACTED"
+          },
+          {
+            "id": "input_bit_8",
+            "name": "input_bit_8",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX1.0",
+            "alias": "EJECT_EXTENDED"
+          },
+          {
+            "id": "input_bit_9",
+            "name": "input_bit_9",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX1.1",
+            "alias": "EJECT_RETRACTED"
+          },
+          {
+            "id": "input_bit_10",
+            "name": "input_bit_10",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX1.2",
+            "alias": "MOTOR_OK"
+          },
+          {
+            "id": "input_bit_11",
+            "name": "input_bit_11",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX1.3",
+            "alias": "ESTOP_OK"
+          },
+          {
+            "id": "input_bit_12",
+            "name": "input_bit_12",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX1.4",
+            "alias": "PB_START"
+          },
+          {
+            "id": "input_bit_13",
+            "name": "input_bit_13",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX1.5",
+            "alias": "PB_STOP_OK"
+          },
+          {
+            "id": "input_bit_14",
+            "name": "input_bit_14",
+            "type": "Digital Input (Discrete Input)",
+            "iecLocation": "%IX1.6",
+            "alias": "PB_ACK"
+          }
+        ]
+      },
+      {
+        "id": "input_word",
+        "name": "input_word",
+        "functionCode": "4",
+        "cycleTime": 10,
+        "offset": "0",
+        "length": 4,
+        "errorHandling": "keep-last-value",
+        "ioPoints": [
+          {
+            "id": "input_word_0",
+            "name": "input_word_0",
+            "type": "Analog Input (Input Register)",
+            "iecLocation": "%IW0",
+            "alias": "LEVEL_FILL"
+          },
+          {
+            "id": "input_word_1",
+            "name": "input_word_1",
+            "type": "Analog Input (Input Register)",
+            "iecLocation": "%IW1",
+            "alias": "LEVEL_CHECK"
+          },
+          {
+            "id": "input_word_2",
+            "name": "input_word_2",
+            "type": "Analog Input (Input Register)",
+            "iecLocation": "%IW2",
+            "alias": "LEVEL_TANK"
+          },
+          {
+            "id": "input_word_3",
+            "name": "input_word_3",
+            "type": "Analog Input (Input Register)",
+            "iecLocation": "%IW3",
+            "alias": "SIM_ALIVE"
+          }
+        ]
+      },
+      {
+        "id": "output_bit",
+        "name": "output_bit",
+        "functionCode": "15",
+        "cycleTime": 10,
+        "offset": "0",
+        "length": 6,
+        "errorHandling": "keep-last-value",
+        "ioPoints": [
+          {
+            "id": "output_bit_0",
+            "name": "output_bit_0",
+            "type": "Digital Output (Multiple Coils)",
+            "iecLocation": "%QX0.0",
+            "alias": "CONVEYOR_RUN"
+          },
+          {
+            "id": "output_bit_1",
+            "name": "output_bit_1",
+            "type": "Digital Output (Multiple Coils)",
+            "iecLocation": "%QX0.1",
+            "alias": "FILL_VALVE"
+          },
+          {
+            "id": "output_bit_2",
+            "name": "output_bit_2",
+            "type": "Digital Output (Multiple Coils)",
+            "iecLocation": "%QX0.2",
+            "alias": "CLAMP_EXTEND"
+          },
+          {
+            "id": "output_bit_3",
+            "name": "output_bit_3",
+            "type": "Digital Output (Multiple Coils)",
+            "iecLocation": "%QX0.3",
+            "alias": "EJECT_EXTEND"
+          },
+          {
+            "id": "output_bit_4",
+            "name": "output_bit_4",
+            "type": "Digital Output (Multiple Coils)",
+            "iecLocation": "%QX0.4",
+            "alias": "LAMP_RUN"
+          },
+          {
+            "id": "output_bit_5",
+            "name": "output_bit_5",
+            "type": "Digital Output (Multiple Coils)",
+            "iecLocation": "%QX0.5",
+            "alias": "LAMP_FAULT"
+          }
+        ]
+      },
+      {
+        "id": "output_word",
+        "name": "output_word",
+        "functionCode": "16",
+        "cycleTime": 10,
+        "offset": "0",
+        "length": 2,
+        "errorHandling": "keep-last-value",
+        "ioPoints": [
+          {
+            "id": "output_word_0",
+            "name": "output_word_0",
+            "type": "Analog Output (Multiple Registers)",
+            "iecLocation": "%QW0",
+            "alias": "PLC_ALIVE"
+          },
+          {
+            "id": "output_word_1",
+            "name": "output_word_1",
+            "type": "Analog Output (Multiple Registers)",
+            "iecLocation": "%QW1",
+            "alias": "PUMP_SPEED"
+          }
+        ]
+      }
+    ]
+  }
+}
