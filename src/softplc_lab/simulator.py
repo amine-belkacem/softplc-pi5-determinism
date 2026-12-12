@@ -94,6 +94,8 @@ def outputs_from(coils: list[bool], holding: list[int]) -> Outputs:
     for s in io.signals_in(io.Table.OUTPUT_WORD):
         if isinstance(s, io.Analog):
             values[s.name.lower()] = s.decode(holding[s.address])
+        elif s is not io.PLC_ALIVE:
+            values[s.name.lower()] = holding[s.address]
     return Outputs(**values)
 
 
@@ -104,8 +106,10 @@ def output_registers(out: Outputs, plc_alive: int) -> tuple[list[bool], list[int
     for s in io.signals_in(io.Table.OUTPUT_WORD):
         if s is io.PLC_ALIVE:
             words.append(plc_alive % COUNTER_MOD)
-        else:
+        elif isinstance(s, io.Analog):
             words.append(s.encode(getattr(out, s.name.lower())))
+        else:
+            words.append(int(getattr(out, s.name.lower())) & 0xFFFF)
     return coils, words
 
 
@@ -279,6 +283,9 @@ class Simulator:
         self.inputs: Inputs | None = None
         self.link_up = True  # False while a comm_loss window holds the server down
         self._ref_out = self.reference.outputs() if self.reference else Outputs()
+        self._ref_last = self._ref_out
+        self._ref_seen: Inputs | None = None
+        self._ref_down_steps = 0
         self._plc_alive_seen: int | None = None
         self._still_steps = 0
         self._tripped = False
@@ -317,12 +324,17 @@ class Simulator:
         out = self._outputs()
         self.applied = out
         inp = self.line.step(out)
-        self.inputs = inp
         self.sim_alive = (self.sim_alive + 1) % COUNTER_MOD
+        inp = replace(inp, sim_alive=self.sim_alive)
+        self.inputs = inp
         self._write(io.Table.INPUT_BIT, input_bits(inp))
         self._write(io.Table.INPUT_WORD, input_words(inp, self.sim_alive))
         if self.reference is not None:
-            self._ref_out = self.reference.scan(inp)
+            # While the link is down the in-process PLC keeps the last values it
+            # read, like OpenPLC's master (keep-last-value), SIM_ALIVE included.
+            if self.link_up or self._ref_seen is None:
+                self._ref_seen = inp
+            self._ref_out = self.reference.scan(self._ref_seen)
         self.stats.steps += 1
         if self.line.scans % trace.SAMPLE_STEPS == 0:
             sample = trace.sample(self)
@@ -344,7 +356,20 @@ class Simulator:
             coils, words = output_registers(self._ref_out, self.stats.steps + 1)
             self._write(io.Table.OUTPUT_BIT, coils)
             self._write(io.Table.OUTPUT_WORD, words)
-            return self._ref_out
+            if self.link_up:
+                self._ref_down_steps = 0
+                self._tripped = False
+                self._ref_last = self._ref_out
+                return self._ref_out
+            # Link down: the remote I/O keeps the last outputs it received until
+            # its own watchdog drops them (F7), exactly as with OpenPLC.
+            self._ref_down_steps += 1
+            if self._ref_down_steps > self.watchdog_steps:
+                if not self._tripped:
+                    self._tripped = True
+                    self.stats.watchdog_trips += 1
+                return Outputs()
+            return self._ref_last
 
         holding = self.read(io.Table.OUTPUT_WORD)
         alive = holding[io.PLC_ALIVE.address]
@@ -363,7 +388,9 @@ class Simulator:
 
     @property
     def watchdog_tripped(self) -> bool:
-        return self.reference is None and self._still_steps > self.watchdog_steps
+        if self.reference is not None:
+            return self._ref_down_steps > self.watchdog_steps
+        return self._still_steps > self.watchdog_steps
 
     # -- real time -----------------------------------------------------------------
 

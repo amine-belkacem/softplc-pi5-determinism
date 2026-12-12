@@ -4,8 +4,9 @@ PROGRAM ProductionMain
      its Modbus master plugin, which fills these located variables.
 
      PLC_ALIVE (%QW0) counts the scans so the simulator can tell a running PLC
-     from a frozen one; SIM_ALIVE (%IW3) is read for the same purpose in the
-     other direction, and its watchdog comes with the other ones at J3.
+     from a frozen one; SIM_ALIVE (%IW3) is watched for the same purpose in
+     the other direction (COMM_LOSS alarm, J3). ALARMS (%QW2) carries the
+     latched alarm bits listed in FB_ProductionLine.
 
      IN_FLIGHT_M is the liquid still falling when the valve closes, as measured
      on the bench, not the 6.25 mm of the plant alone: the Modbus round trip
@@ -41,6 +42,7 @@ PROGRAM ProductionMain
     lamp_fault      AT %QX0.5 : BOOL;
     plc_alive       AT %QW0 : UINT;
     pump_speed      AT %QW1 : UINT;
+    alarms          AT %QW2 : WORD;
 
     line : FB_ProductionLine;
   END_VAR
@@ -55,7 +57,8 @@ PROGRAM ProductionMain
        motor_ok := motor_ok, estop_ok := estop_ok,
        pb_start := pb_start, pb_stop_ok := pb_stop_ok, pb_ack := pb_ack,
        level_fill_raw := level_fill, level_check_raw := level_check,
-       level_tank_raw := level_tank, in_flight_m := IN_FLIGHT_M);
+       level_tank_raw := level_tank, sim_alive_raw := sim_alive,
+       in_flight_m := IN_FLIGHT_M);
 
   conveyor_run := line.conveyor_run;
   fill_valve := line.fill_valve;
@@ -64,5 +67,6 @@ PROGRAM ProductionMain
   lamp_run := line.lamp_run;
   lamp_fault := line.lamp_fault;
   pump_speed := line.pump_raw;
+  alarms := line.alarms;
   plc_alive := plc_alive + 1;   (* UINT wraps 65535 -> 0 *)
 END_PROGRAM

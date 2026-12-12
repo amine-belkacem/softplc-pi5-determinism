@@ -16,7 +16,7 @@ from softplc_lab.plant import (
     simulate,
 )
 from softplc_lab.plant.line import Phase
-from softplc_lab.sequence import Bottle, Mode, ReferenceSequence
+from softplc_lab.sequence import Alarm, Bottle, Mode, ReferenceSequence
 
 SAFE = Outputs()
 
@@ -52,7 +52,10 @@ class Bench:
 
     def scan(self):
         self.wire.append(self.out)
-        self.inputs = self.line.step(self.wire.popleft())
+        inputs = self.line.step(self.wire.popleft())
+        # SIM_ALIVE moves every step, as the simulator writes it (J3: the PLC
+        # watches it for a lost link).
+        self.inputs = dataclasses.replace(inputs, sim_alive=self.line.scans % 65536)
         self.out = self.plc.scan(self.inputs)
 
     def seconds(self, s):
@@ -118,12 +121,14 @@ def test_emergency_stop_cuts_every_actuator_then_the_line_recovers(phase):
     bench.seconds(0.1)
     bench.line.operator.estop = True
     bench.scan()
-    check(bench.out, Outputs(lamp_fault=True), "sorties au scan de l'arret d'urgence")
+    # Everything off on that very scan, only the fault lamp and the ESTOP alarm bit (bit 0).
+    check(bench.out, Outputs(lamp_fault=True, alarms=1), "sorties au scan de l'arret d'urgence")
 
     # Released, but neither acknowledged nor restarted: still stopped.
     bench.line.operator.estop = False
     bench.seconds(1.0)
-    check(bench.out, Outputs(lamp_fault=True), "pas de redemarrage tout seul")
+    # The alarm stays latched until acknowledged (J3).
+    check(bench.out, Outputs(lamp_fault=True, alarms=1), "pas de redemarrage tout seul")
     bench.line.operator.ack = True
     bench.scan()
     bench.line.operator.start = True
@@ -164,35 +169,55 @@ def test_motor_trip_stops_the_belt_whatever_the_plc_asks():
 
 
 @pytest.mark.parametrize(
-    ("kind", "phase", "foam"),
+    ("kind", "phase", "foam", "alarm"),
     [
-        (FaultKind.CLAMP_JAM, Phase.CLAMP, 0.0),
-        (FaultKind.EJECT_JAM, Phase.EJECT, 1.0),
+        (FaultKind.CLAMP_JAM, Phase.CLAMP, 0.0, Alarm.CLAMP_JAM),  # bit 4 = 16
+        (FaultKind.EJECT_JAM, Phase.EJECT, 1.0, Alarm.EJECT_JAM),  # bit 8 = 256
     ],
 )
-def test_jammed_cylinder_never_reaches_its_switch(kind, phase, foam):
+def test_jammed_cylinder_never_reaches_its_switch(kind, phase, foam, alarm):
     bench = Bench([Fault(kind, start_s=0.0)], params=full_line(foam_prob=foam))
     bench.until(lambda: bench.plc.mode is Mode.FAULT)
     check(bench.plc.phase, phase, "etape bloquee")
     assert not (bench.inputs.clamp_extended or bench.inputs.eject_extended)
-    check(bench.out, Outputs(lamp_fault=True), "sorties en defaut")
+    check(bench.out, Outputs(lamp_fault=True, alarms=int(alarm)), "sorties en defaut")
 
 
 def test_exit_jam_blocks_the_line_and_clears():
     bench = Bench([Fault(FaultKind.EXIT_JAM, start_s=1.0, end_s=20.0)])
+    bench.until(lambda: bench.plc.mode is Mode.FAULT)
+    # S5 covered from 1.0 s, 150 scans of 10 ms -> EXIT_JAM at 2.5 s.
+    check(bench.line.time_s, 2.5, "instant de l'alarme bourrage", abs_=1e-9)
     bench.until(lambda: bench.line.time_s >= 19.0)
     assert bench.inputs.s5_good, "ECHEC S5 doit rester couvert"
     check(bench.line.good, 0, "aucune sortie pendant le bourrage")
-    bench.seconds(2.0)
-    check(bench.line.good, 1, "la bouteille sort quand le bourrage est leve")
+    # J3: S5 covered for 150 scans raises EXIT_JAM (bit 10) and stops the line.
+    check(bench.plc.mode, Mode.FAULT, "ligne arretee par le bourrage")
+    check(int(bench.plc.alarms), int(Alarm.EXIT_JAM), "alarme bourrage sortie (bit 10 = 1024)")
+    bench.seconds(1.5)  # jam lifted at 20 s
+    bench.line.operator.ack = True
+    bench.scan()
+    bench.line.operator.ack = False
+    bench.line.operator.start = True
+    bench.until(lambda: bench.line.good == 1, limit_s=40.0)
+    check(bench.plc.mode, Mode.RUNNING, "la ligne repart apres acquittement")
 
 
 def test_sensor_stuck_at_zero_times_out():
     bench = Bench([Fault(FaultKind.SENSOR_STUCK, 0.0, sensor="S2_FILL", value=False)])
-    bench.until(lambda: bench.plc.mode is Mode.FAULT)
+    s3_seen = None
+    while bench.plc.mode is not Mode.FAULT:
+        assert bench.line.time_s < 10.0, "ECHEC aucun defaut en 10 s"
+        bench.scan()
+        if s3_seen is None and bench.inputs.s3_check:
+            s3_seen = bench.line.time_s
     check(bench.plc.phase, Phase.TRANSFER_IN, "etape bloquee")
-    # 30 s of phase timeout (3000 scans of 10 ms).
-    check(bench.line.time_s, 30.0, "instant du defaut", abs_=0.011)
+    # S2 never sees the bottle, which rolls on to S3 while the line still waits
+    # in TRANSFER_IN: a bottle where none can be, for 10 scans -> SENSOR_STUCK,
+    # before the 3 s TRANSFER_IN delay.
+    check(int(bench.plc.alarms), int(Alarm.SENSOR_STUCK), "alarme capteur (bit 12 = 4096)")
+    check(bench.line.time_s, s3_seen + 0.09, "10 scans apres S3", abs_=1e-9)
+    assert bench.line.time_s < 3.0, "ECHEC plus tard que le delai TRANSFER_IN"
 
 
 def test_sensor_stuck_at_one_fills_without_a_bottle():

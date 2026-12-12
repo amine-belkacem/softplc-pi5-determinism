@@ -17,7 +17,7 @@ FROZEN = {
     "LEVEL_FILL": "%IW0", "LEVEL_CHECK": "%IW1", "LEVEL_TANK": "%IW2", "SIM_ALIVE": "%IW3",
     "CONVEYOR_RUN": "%QX0.0", "FILL_VALVE": "%QX0.1", "CLAMP_EXTEND": "%QX0.2",
     "EJECT_EXTEND": "%QX0.3", "LAMP_RUN": "%QX0.4", "LAMP_FAULT": "%QX0.5",
-    "PLC_ALIVE": "%QW0", "PUMP_SPEED": "%QW1",
+    "PLC_ALIVE": "%QW0", "PUMP_SPEED": "%QW1", "ALARMS": "%QW2",
 }  # fmt: skip
 
 

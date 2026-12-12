@@ -1,5 +1,6 @@
 FUNCTION_BLOCK FB_ProductionLine
-  (* The production Grafcet of the bottling line, one call per 10 ms scan (J2).
+  (* The production Grafcet of the bottling line, one call per 10 ms scan
+     (J2), with its named alarms and watchdogs (J3).
 
      Inputs and outputs are the raw Modbus values of docs/IO_MAP.md, so this
      block is the whole PLC program except the located variables and the life
@@ -11,10 +12,26 @@ FUNCTION_BLOCK FB_ProductionLine
        0 STOPPED   initial state; start (rising edge, stop not pressed) runs
        1 RUNNING   automatic cycle; the stop button asks for a stop
        2 STOPPING  finishes the bottle on the line, then STOPPED
-       3 FAULT     emergency stop, thermal trip or a step blocked longer than
-                   phase_timeout_scans; everything off but the fault lamp;
-                   acknowledge -> STOPPED once the line is healthy
-     One general fault only: naming each fault in its own delay (F4) is J3.
+       3 FAULT     at least one alarm latched; everything off but the fault
+                   lamp. Acknowledge clears the alarms whose cause is gone;
+                   with none left the line is STOPPED and waits for start.
+
+     Alarm bits (ALARMS register, append only):
+        0 ESTOP          emergency stop pressed
+        1 MOTOR_TRIP     conveyor thermal relay open
+        2 COMM_LOSS      SIM_ALIVE standing still for comm_scans scans
+        3 TRANSFER_IN    S2 not seen within transfer_in_scans
+        4 CLAMP_JAM      clamp end switch not reached within clamp_scans
+        5 FILL_TIMEOUT   set point not reached within fill_scans
+        6 TRANSFER_OUT   S3 not seen within transfer_out_scans
+        7 TO_GATE        S4 not seen within to_gate_scans
+        8 EJECT_JAM      reject cylinder end switch not reached within eject_scans
+        9 TO_EXIT        S5 not seen within to_exit_scans
+       10 EXIT_JAM       S5 occupied for exit_jam_scans
+       11 VALVE_LEAK     level rising by more than leak_m in SETTLE, valve closed
+       12 SENSOR_STUCK   both end switches of a cylinder at once, or a presence
+                         sensor on in a step where no bottle can be there,
+                         for sensor_scans
 
      Bottle steps (softplc_lab.plant.line.Phase), transition to the next:
        0 TRANSFER_IN   conveyor        S2_FILL
@@ -39,19 +56,34 @@ FUNCTION_BLOCK FB_ProductionLine
     level_fill_raw  : INT;              (* %IW0, 1 count = 1E-5 m *)
     level_check_raw : INT;              (* %IW1, 1 count = 1E-5 m *)
     level_tank_raw  : UINT;             (* %IW2, 1 count = 1E-4 m *)
+    sim_alive_raw   : UINT;             (* %IW3, +1 per simulator step *)
     setpoint : LREAL := 0.2;            (* fill set point of the recipe, m *)
     in_flight_m : LREAL := 0.00625;     (* liquid still falling when the valve closes *)
     tolerance_m : LREAL := 0.004;
     tank_setpoint : LREAL := 0.5;
     settle_scans : DINT := 50;
+    settle_sample_from : DINT := 25;
     check_scans : DINT := 30;
-    phase_timeout_scans : DINT := 3000;
     scan_s : LREAL := 0.01;
+    (* alarm delays in scans: about 2 to 3 times the longest normal step *)
+    transfer_in_scans : DINT := 300;
+    clamp_scans : DINT := 150;
+    fill_scans : DINT := 400;
+    transfer_out_scans : DINT := 300;
+    to_gate_scans : DINT := 200;
+    eject_scans : DINT := 200;
+    to_exit_scans : DINT := 200;
+    exit_jam_scans : DINT := 150;
+    comm_scans : DINT := 10;            (* 100 ms, amendment A9 *)
+    sensor_scans : DINT := 10;
+    leak_m : LREAL := 0.0015;
+    leak_window : DINT := 5;
   END_VAR
   VAR_OUTPUT
     conveyor_run, fill_valve, clamp_extend, eject_extend : BOOL;
     lamp_run, lamp_fault : BOOL;
     pump_raw : UINT;                    (* %QW1, 1 count = 1E-4 *)
+    alarms : WORD;                      (* %QW2, latched alarm bits *)
     pump_speed : LREAL;                 (* the same command before encoding *)
     mode : INT;
     phase : INT;
@@ -73,22 +105,84 @@ FUNCTION_BLOCK FB_ProductionLine
     resume : BOOL;
     count_d : DINT;
     frac : LREAL;
+    present : WORD;                     (* alarm conditions on this scan *)
+    alive_init : BOOL;
+    alive_before : UINT;
+    alive_still : DINT;
+    s5_on : DINT;
+    s2_wrong, s3_wrong, s4_wrong : DINT;
+    leak_first, leak_last : LREAL;
+    watch_scans : DINT;
+    watch_bit : WORD;
   END_VAR
 
   level_fill := INT_TO_LREAL(level_fill_raw) * 1.0E-5;
   level_check := INT_TO_LREAL(level_check_raw) * 1.0E-5;
   level_tank := UINT_TO_LREAL(level_tank_raw) * 1.0E-4;
 
-  (* -- modes ---------------------------------------------------------- *)
   start_pressed := pb_start AND NOT start_before;
   start_before := pb_start;
+
+  (* -- alarm conditions on this scan (before the sequence runs) --------- *)
+  present := 16#0000;
+  IF NOT estop_ok THEN
+    present := present OR 16#0001;
+  END_IF;
+  IF NOT motor_ok THEN
+    present := present OR 16#0002;
+  END_IF;
+  IF alive_init AND (sim_alive_raw = alive_before) THEN
+    alive_still := alive_still + 1;
+  ELSE
+    alive_before := sim_alive_raw;
+    alive_init := TRUE;
+    alive_still := 0;
+  END_IF;
+  IF alive_still >= comm_scans THEN
+    present := present OR 16#0004;
+  END_IF;
+  IF s5_good THEN
+    s5_on := s5_on + 1;
+  ELSE
+    s5_on := 0;
+  END_IF;
+  IF s5_on >= exit_jam_scans THEN
+    present := present OR 16#0400;
+  END_IF;
+  IF (clamp_extended AND clamp_retracted) OR (eject_extended AND eject_retracted) THEN
+    present := present OR 16#1000;
+  END_IF;
+  (* a presence sensor on in a step where the only bottle cannot be there *)
+  IF s2_fill AND (phase >= 6) THEN
+    s2_wrong := s2_wrong + 1;
+  ELSE
+    s2_wrong := 0;
+  END_IF;
+  IF s3_check AND ((phase <= 4) OR (phase >= 8)) THEN
+    s3_wrong := s3_wrong + 1;
+  ELSE
+    s3_wrong := 0;
+  END_IF;
+  IF s4_gate AND (phase <= 6) THEN
+    s4_wrong := s4_wrong + 1;
+  ELSE
+    s4_wrong := 0;
+  END_IF;
+  IF (s2_wrong >= sensor_scans) OR (s3_wrong >= sensor_scans) OR (s4_wrong >= sensor_scans) THEN
+    present := present OR 16#1000;
+  END_IF;
+
+  (* -- modes ---------------------------------------------------------- *)
+  alarms := alarms OR present;
+  IF (alarms <> 16#0000) AND (mode = 3) AND pb_ack THEN
+    (* acknowledge: an alarm whose cause is gone clears, the others stay *)
+    alarms := alarms AND present;
+  END_IF;
   resume := FALSE;
-  IF NOT (estop_ok AND motor_ok) THEN
+  IF alarms <> 16#0000 THEN
     mode := 3;
   ELSIF mode = 3 THEN
-    IF pb_ack THEN
-      mode := 0;
-    END_IF;
+    mode := 0;
   ELSIF mode = 0 THEN
     IF start_pressed AND pb_stop_ok THEN
       (* a clean start leaves nothing to resume *)
@@ -98,6 +192,8 @@ FUNCTION_BLOCK FB_ProductionLine
           phase := 1;
         END_IF;
         scans := 0;
+        leak_first := 0.0;
+        leak_last := 0.0;
       END_IF;
       mode := 1;
     END_IF;
@@ -133,8 +229,25 @@ FUNCTION_BLOCK FB_ProductionLine
     fc(phase := step_phase, done := done, finish := finish, resume := resume,
        level_fill := level_fill, level_check := level_check,
        level_tank := level_tank, pump := pump_speed, setpoint := setpoint,
-       dt := scan_s);
+       dt := scan_s, settle_sample_from := settle_sample_from);
 
+    IF step_phase = 3 THEN
+      (* valve closed, bottle clamped: the level must stay flat *)
+      IF (scans > settle_sample_from) AND (scans <= settle_sample_from + leak_window) THEN
+        leak_first := leak_first + level_fill;
+      END_IF;
+      IF scans > settle_scans - leak_window THEN
+        leak_last := leak_last + level_fill;
+      END_IF;
+      IF done THEN
+        IF (leak_last - leak_first) / DINT_TO_LREAL(leak_window) > leak_m THEN
+          alarms := alarms OR 16#0800;
+          mode := 3;
+        END_IF;
+        leak_first := 0.0;
+        leak_last := 0.0;
+      END_IF;
+    END_IF;
     IF step_phase = 6 AND done THEN
       reject := ABS(fc.bottle_check_m - (setpoint + in_flight_m)) > tolerance_m;
     END_IF;
@@ -156,8 +269,23 @@ FUNCTION_BLOCK FB_ProductionLine
           mode := 0;
         END_IF;
       END_IF;
-    ELSIF scans >= phase_timeout_scans THEN
-      mode := 3;
+    ELSE
+      (* watchdog of the step that waits for a sensor or a switch *)
+      watch_scans := 0;
+      watch_bit := 16#0000;
+      CASE step_phase OF
+        0: watch_scans := transfer_in_scans;  watch_bit := 16#0008;
+        1, 4: watch_scans := clamp_scans;     watch_bit := 16#0010;
+        2: watch_scans := fill_scans;         watch_bit := 16#0020;
+        5: watch_scans := transfer_out_scans; watch_bit := 16#0040;
+        7: watch_scans := to_gate_scans;      watch_bit := 16#0080;
+        8, 9: watch_scans := eject_scans;     watch_bit := 16#0100;
+        10: watch_scans := to_exit_scans;     watch_bit := 16#0200;
+      END_CASE;
+      IF (watch_bit <> 16#0000) AND (scans >= watch_scans) THEN
+        alarms := alarms OR watch_bit;
+        mode := 3;
+      END_IF;
     END_IF;
   END_IF;
 

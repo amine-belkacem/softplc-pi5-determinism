@@ -138,7 +138,7 @@ def record(scenario: Scenario, seconds: float, in_flight_m: float | None = None)
     rows: list[Row] = []
 
     def recorded_scan(inp):
-        seen, ix, iw = plc_view(inp, sim.sim_alive)
+        seen, ix, iw = plc_view(inp, inp.sim_alive)
         out = scan(seen)
         k = len(rows) + 1
         coils, words = output_registers(out, k % COUNTER_MOD)

@@ -223,7 +223,7 @@
         "functionCode": "16",
         "cycleTime": 10,
         "offset": "0",
-        "length": 2,
+        "length": 3,
         "errorHandling": "keep-last-value",
         "ioPoints": [
           {
@@ -239,6 +239,13 @@
             "type": "Analog Output (Multiple Registers)",
             "iecLocation": "%QW1",
             "alias": "PUMP_SPEED"
+          },
+          {
+            "id": "output_word_2",
+            "name": "output_word_2",
+            "type": "Analog Output (Multiple Registers)",
+            "iecLocation": "%QW2",
+            "alias": "ALARMS"
           }
         ]
       }

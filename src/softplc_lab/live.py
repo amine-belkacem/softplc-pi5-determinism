@@ -46,6 +46,7 @@ class Outputs:
     pump_speed: float = 0.0
     lamp_run: bool = False
     lamp_fault: bool = False
+    alarms: int = 0  # ALARMS register, one bit per alarm (J3)
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,7 @@ class Inputs:
     level_fill: float
     level_check: float
     level_tank: float
+    sim_alive: int = 0  # SIM_ALIVE as the PLC reads it; set by the simulator
 
 
 @dataclass
@@ -332,7 +334,9 @@ class LiveLine:
 
 def _check_names() -> None:
     """The field names above must cover the I/O map exactly."""
-    no_field = {io.SIM_ALIVE.name, io.PLC_ALIVE.name}  # the Modbus server's business
+    # PLC_ALIVE is the Modbus server's business. SIM_ALIVE is a field since J3:
+    # the PLC watches it to notice a lost link (F7).
+    no_field = {io.PLC_ALIVE.name}
     in_map = {s.name.lower() for s in io.SIGNALS if s.name not in no_field}
     here = {f.name for f in fields(Inputs)} | {f.name for f in fields(Outputs)}
     if in_map != here:

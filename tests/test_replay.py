@@ -14,12 +14,12 @@ SCENARIO = ROOT / "scenarios" / "replay_f16.toml"
 
 
 def test_columns_follow_the_register_map():
-    want = ("scan", "ix", "iw0", "iw1", "iw2", "iw3", "qx", "qw0", "qw1")
+    want = ("scan", "ix", "iw0", "iw1", "iw2", "iw3", "qx", "qw0", "qw1", "qw2")
     assert replay.COLUMNS == want, f"ECHEC obtenu={replay.COLUMNS} attendu={want}"
 
 
 def test_write_then_read_gives_the_same_rows(tmp_path):
-    rows = [replay.Row(1, 0b1, (65535, 3, 5000, 1), 0b100001, (1, 3502))]
+    rows = [replay.Row(1, 0b1, (65535, 3, 5000, 1), 0b100001, (1, 3502, 4))]
     path = tmp_path / "r.csv"
     replay.write(path, rows, {"seed": 7})
     meta, back = replay.read(path)
@@ -43,12 +43,12 @@ def test_recording_by_hand_on_the_first_seconds():
 
 
 def test_compare_finds_one_changed_bit():
-    rows = [replay.Row(k, 0, (0, 0, 0, k), 17, (k, 0)) for k in range(1, 11)]
+    rows = [replay.Row(k, 0, (0, 0, 0, k), 17, (k, 0, 0)) for k in range(1, 11)]
     same = [(r.scan, r.qx, r.qw) for r in rows]
     c = replay.compare(rows, same)
     assert (c.wrong, c.first_wrong) == (0, None), f"ECHEC obtenu={c} attendu=0 ecart"
     changed = list(same)
-    changed[6] = (7, 17 ^ 2, (7, 0))  # fill valve flipped on scan 7
+    changed[6] = (7, 17 ^ 2, (7, 0, 0))  # fill valve flipped on scan 7
     c = replay.compare(rows, changed)
     assert (c.wrong, c.first_wrong) == (1, 7), f"ECHEC obtenu={(c.wrong, c.first_wrong)} attendu=(1, 7)"
 
@@ -77,7 +77,7 @@ def test_gated_program_runs_its_body_once_per_new_step():
     gated = replay.gate_program(text)
     assert gated.count("PROGRAM ReplayMain") == 1, "ECHEC le programme doit s'appeler ReplayMain"
     assert "replay_step AT %IW4 : UINT;" in gated, "ECHEC registre de pas attendu en %IW4"
-    assert "replay_ack  AT %QW2 : UINT;" in gated, "ECHEC registre d'acquittement attendu en %QW2"
+    assert "replay_ack  AT %QW3 : UINT;" in gated, "ECHEC registre d'acquittement attendu en %QW3 (apres ALARMS)"
     body = gated[gated.index("IF replay_step <> replay_last THEN") : gated.index("END_PROGRAM")]
     for line in ("line(s1_entry := s1_entry", "plc_alive := plc_alive + 1;", "replay_ack := replay_step;"):
         assert line in body, f"ECHEC '{line}' doit etre dans le corps garde par le pas"
@@ -92,7 +92,7 @@ def test_openplc_handshake_against_a_fake_plc(tmp_path):
 
     from pymodbus.client import ModbusTcpClient
 
-    rows = [replay.Row(k, k % 7, (k, 2 * k, 3 * k, k), (k * 5) % 64, (k, 100 + k)) for k in range(1, 41)]
+    rows = [replay.Row(k, k % 7, (k, 2 * k, 3 * k, k), (k * 5) % 64, (k, 100 + k, k % 3)) for k in range(1, 41)]
     port = 15020 + os.getpid() % 1000
     server = replay.ReplayServer("127.0.0.1", port)
     stop = threading.Event()

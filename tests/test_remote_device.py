@@ -30,7 +30,7 @@ def test_every_signal_at_its_io_map_address():
 def test_groups_start_at_zero_and_cover_the_tables():
     groups = mrd.device("192.0.2.1", 5020)["modbusTcpConfig"]["ioGroups"]
     got = [(g["functionCode"], g["offset"], g["length"]) for g in groups]
-    want = [("2", "0", 15), ("4", "0", 4), ("15", "0", 6), ("16", "0", 2)]
+    want = [("2", "0", 15), ("4", "0", 4), ("15", "0", 6), ("16", "0", 3)]
     assert got == want, f"ECHEC obtenu={got} attendu={want}"
 
 

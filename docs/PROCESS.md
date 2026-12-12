@@ -67,8 +67,9 @@ communication belongs to the Modbus server (next section). The emergency stop on
 contact: cutting the outputs is the PLC's job here (requirement F6). On a real
 machine a hard-wired safety relay would do it.
 
-The reference sequence reports any blocked step as one general fault after
-30 s. Naming each fault within its own delay (F4) is for the ST program at J3.
+At J2 the reference sequence reported any blocked step as one general fault
+after 30 s. Since J3 it names each fault with its own alarm and delay, see
+"Alarms and watchdogs (J3)".
 
 ### Link delay costs product
 
@@ -298,9 +299,9 @@ again in ST, with `FB_TankPI` for the tank and `FB_CycleFeatures` for the
 measurements, and the same simplified GEMMA: STOPPED at power-up, RUNNING on
 a rising edge of start, STOPPING on the stop button (the bottle on the line
 finishes), FAULT on the emergency stop, the thermal relay or a step blocked
-for `phase_timeout_scans` (30 s), then STOPPED after acknowledgement. As in
-the reference, every blocked step ends in one general fault; naming each
-fault within its own delay (F4) and the communication watchdog (F7) are J3.
+for `phase_timeout_scans` (30 s), then STOPPED after acknowledgement. That was
+J2: one general fault for any blocked step. J3 replaced it with named alarms,
+each with its own delay, see "Alarms and watchdogs (J3)".
 
 Step and transition table (F2). The actions hold while the step is active and
 the line is in RUNNING or STOPPING; in STOPPED and FAULT every output is 0
@@ -469,6 +470,66 @@ trace sample (the conveyor stopped while a bottle was travelling, no fill was
 cut) and the line went on. Both observations support amendment A8: on this
 Wi-Fi link the sort decision cannot meet F3, and the stalls are a case for the
 J3 watchdogs.
+
+## Alarms and watchdogs (J3, F4, F6, F7)
+
+Fixed before measuring, from the step durations of a 600 s reference run (83
+bottles): each delay is about 2 to 3 times the longest normal step. The
+alarms are bits of the `ALARMS` register (`%QW2`, added at the end of the
+I/O map, append only like it), the same in the Python reference
+(`sequence.Alarm`, `AlarmParams`) and in `FB_ProductionLine`.
+
+| Bit | Alarm | Raised when | Longest normal | Delay |
+|---|---|---|---|---|
+| 0 | ESTOP | emergency stop pressed | - | same scan |
+| 1 | MOTOR_TRIP | thermal relay open | - | same scan |
+| 2 | COMM_LOSS | `SIM_ALIVE` standing still | - | 100 ms (A9) |
+| 3 | TRANSFER_IN | S2 not seen | 1.18 s | 3.0 s |
+| 4 | CLAMP_JAM | clamp end switch not reached, out or back | 0.46 / 0.55 s | 1.5 s |
+| 5 | FILL_TIMEOUT | set point not reached | 1.72 s | 4.0 s |
+| 6 | TRANSFER_OUT | S3 not seen | 1.02 s | 3.0 s |
+| 7 | TO_GATE | S4 not seen | 0.77 s | 2.0 s |
+| 8 | EJECT_JAM | reject cylinder end switch not reached | 0.76 / 0.91 s | 2.0 s |
+| 9 | TO_EXIT | S5 not seen | 0.77 s | 2.0 s |
+| 10 | EXIT_JAM | S5 occupied | 0.5 s pulse | 1.5 s |
+| 11 | VALVE_LEAK | level up by more than 1.5 mm during SETTLE (mean of scans 26-30 against 46-50), valve closed | noise about 0.3 mm | end of SETTLE |
+| 12 | SENSOR_STUCK | both end switches of a cylinder at once, or S2, S3 or S4 on in a step where the only bottle cannot be there | - | same scan / 100 ms |
+
+An alarm latches and puts the line in FAULT: every output at 0 except the
+fault lamp. Acknowledge clears the alarms whose cause is gone and keeps the
+others; with none left the line is STOPPED and waits for a new start edge. A
+stuck-at-0 sensor shows as the watchdog of the step that waits for it, or
+earlier as SENSOR_STUCK when the bottle it missed reaches the next sensor.
+
+**Link (F7, amendment A9).** The PLC watches `SIM_ALIVE`; the simulator, like
+a remote I/O, watches `PLC_ALIVE` and drops the outputs when it stands still.
+In the reference driver a lost link now freezes the PLC's inputs, as
+OpenPLC's master keeps the last values, and the simulator keeps the last
+outputs until its watchdog drops them. Software in the loop, both watchdogs
+are 100 ms; the value for the bench is fixed at J5 on the cable.
+
+Checks:
+
+- `tests/test_faults_j3.py`, closed loop (simulator + reference), one scenario
+  per fault, the delay measured from the moment the fault can first be seen
+  and compared with the delays above written by hand in the test, + 200 ms
+  (F4): thermal trip, clamp jam, eject jam, exit jam, 10 % valve leak, S2
+  stuck at 0, S3 stuck at 1, S4 and S5 stuck at 0, clamp switches both on;
+  the emergency stop at three points of the cycle, every actuator at 0 on the
+  next step (F6); a lost link, outputs dropped and COMM_LOSS raised within
+  100 ms + 3 polling periods (F7). A delay doubled in the code (clamp 3 s)
+  makes the test fail.
+- `plc/production/tests/test_production_line.st`, by hand: TRANSFER_IN after
+  its delay (bit 3 = 8), COMM_LOSS at the 10th still scan (bit 2 = 4) and its
+  clearing, both clamp switches (4096), a 2 mm leak (2048) and a 1 mm rise
+  that is not one, ESTOP kept while the button is pressed.
+- `scenarios/replay_j3_faults.toml` recorded on the reference (11500 scans:
+  clamp jam, leak, exit jam, S3 stuck at 1, thermal trip, emergency stop, lost
+  link, stop button, each acknowledged and restarted) and replayed on
+  `ProductionMain` with STruC++: every output and the `ALARMS` word equal on
+  every scan. Three broken versions fail it: an acknowledgement that clears
+  nothing, an S3 check that forgets the steps after the gate, a leak
+  threshold ten times too wide.
 
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 

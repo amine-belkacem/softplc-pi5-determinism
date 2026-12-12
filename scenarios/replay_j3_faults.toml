@@ -1,0 +1,104 @@
+# J3: the faults one after another, each acknowledged and the line started
+# again, for the scan-by-scan comparison of the ST program with the reference.
+#   softplc-replay record --scenario scenarios/replay_j3_faults.toml --seconds 115 --in-flight 0.0111 --out ...
+seed = 1700
+
+[[press]]
+button = "start"
+at_s = 0.5
+
+# clamp jammed for the first clamping
+[[fault]]
+kind = "clamp_jam"
+start_s = 0.0
+end_s = 4.0
+[[press]]
+button = "ack"
+at_s = 5.0
+[[press]]
+button = "start"
+at_s = 5.5
+
+# 10 % valve leak
+[[fault]]
+kind = "valve_leak"
+start_s = 12.0
+end_s = 25.0
+leak = 0.1
+[[press]]
+button = "ack"
+at_s = 27.0
+[[press]]
+button = "start"
+at_s = 27.5
+
+# jam at the exit
+[[fault]]
+kind = "exit_jam"
+start_s = 35.0
+end_s = 45.0
+[[press]]
+button = "ack"
+at_s = 46.0
+[[press]]
+button = "start"
+at_s = 46.5
+
+# check-station sensor stuck at 1
+[[fault]]
+kind = "sensor_stuck"
+start_s = 55.0
+end_s = 60.0
+sensor = "S3_CHECK"
+value = true
+[[press]]
+button = "ack"
+at_s = 61.0
+[[press]]
+button = "start"
+at_s = 61.5
+
+# thermal trip
+[[fault]]
+kind = "motor_trip"
+start_s = 70.0
+end_s = 72.0
+[[press]]
+button = "ack"
+at_s = 73.0
+[[press]]
+button = "start"
+at_s = 73.5
+
+# emergency stop
+[[press]]
+button = "estop"
+at_s = 80.0
+hold_s = 0.5
+[[press]]
+button = "ack"
+at_s = 81.5
+[[press]]
+button = "start"
+at_s = 82.0
+
+# lost link for 1 s
+[[fault]]
+kind = "comm_loss"
+start_s = 90.0
+end_s = 91.0
+[[press]]
+button = "ack"
+at_s = 92.0
+[[press]]
+button = "start"
+at_s = 92.5
+
+# stop button, then start again
+[[press]]
+button = "stop"
+at_s = 100.0
+hold_s = 0.5
+[[press]]
+button = "start"
+at_s = 106.0

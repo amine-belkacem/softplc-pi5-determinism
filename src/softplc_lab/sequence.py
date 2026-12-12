@@ -4,16 +4,15 @@ It only sees ``Inputs`` and only acts through ``Outputs``, one call per scan.
 It drives the line when there is no PLC (live view, J1) and is the reference
 the ST program is compared with at J2.
 
-It is not the full J3 program: any blocked step ends in one general fault
-after the phase timeout. Naming each fault within its own delay (F4) is the
-job of the ST watchdogs.
+Since J3 it names every fault with its own alarm bit and delay (F4), and
+watches SIM_ALIVE for a lost link (F7). The alarms latch until acknowledged.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, IntFlag
 
 import numpy as np
 
@@ -21,6 +20,43 @@ from .live import Inputs, Outputs
 from .plant import tank, watermark
 from .plant.line import Phase
 from .plant.params import LineParams
+
+
+class Alarm(IntFlag):
+    """Bits of the ALARMS register. Append only, like the I/O map."""
+
+    ESTOP = 1 << 0
+    MOTOR_TRIP = 1 << 1
+    COMM_LOSS = 1 << 2
+    TRANSFER_IN = 1 << 3  # S2 never seen
+    CLAMP_JAM = 1 << 4  # clamp end switch never reached, out or back
+    FILL_TIMEOUT = 1 << 5  # set point never reached
+    TRANSFER_OUT = 1 << 6  # S3 never seen
+    TO_GATE = 1 << 7  # S4 never seen
+    EJECT_JAM = 1 << 8  # reject cylinder end switch never reached
+    TO_EXIT = 1 << 9  # S5 never seen
+    EXIT_JAM = 1 << 10  # S5 occupied for too long
+    VALVE_LEAK = 1 << 11  # the level rises with the valve closed
+    SENSOR_STUCK = 1 << 12  # both end switches at once, or a presence sensor where no bottle can be
+
+
+@dataclass(frozen=True)
+class AlarmParams:
+    """Delays in scans of 10 ms, about 2 to 3 times the longest normal step
+    measured over 600 s (docs/PROCESS.md, J3)."""
+
+    transfer_in: int = 300  # longest normal 1.18 s
+    clamp: int = 150  # 0.46 s out, 0.55 s back
+    fill: int = 400  # 1.72 s
+    transfer_out: int = 300  # 1.02 s
+    to_gate: int = 200  # 0.77 s
+    eject: int = 200  # 0.76 s out, 0.91 s back
+    to_exit: int = 200  # 0.77 s
+    exit_jam: int = 150  # S5 is on for 0.5 s when a bottle leaves
+    comm: int = 10  # SIM_ALIVE standing still, 100 ms (amendment A9)
+    sensor: int = 10  # presence sensor on where no bottle can be
+    leak_m: float = 0.0015  # level rise during SETTLE, valve closed
+    leak_window: int = 5  # scans averaged at each end of the SETTLE sample
 
 
 class Mode(Enum):
@@ -50,6 +86,27 @@ class Bottle:
 CONVEYOR_PHASES = (Phase.TRANSFER_IN, Phase.TRANSFER_OUT, Phase.TO_GATE, Phase.TO_EXIT)
 CLAMPED_PHASES = (Phase.CLAMP, Phase.FILL, Phase.SETTLE)
 
+# Steps that wait for a sensor or a switch: their delay and their alarm.
+WATCHED = {
+    Phase.TRANSFER_IN: ("transfer_in", Alarm.TRANSFER_IN),
+    Phase.CLAMP: ("clamp", Alarm.CLAMP_JAM),
+    Phase.FILL: ("fill", Alarm.FILL_TIMEOUT),
+    Phase.UNCLAMP: ("clamp", Alarm.CLAMP_JAM),
+    Phase.TRANSFER_OUT: ("transfer_out", Alarm.TRANSFER_OUT),
+    Phase.TO_GATE: ("to_gate", Alarm.TO_GATE),
+    Phase.EJECT: ("eject", Alarm.EJECT_JAM),
+    Phase.EJECT_BACK: ("eject", Alarm.EJECT_JAM),
+    Phase.TO_EXIT: ("to_exit", Alarm.TO_EXIT),
+}
+# Steps in which a presence sensor cannot see the (only) bottle on the line.
+NO_BOTTLE_AT = {
+    "s2_fill": (Phase.CHECK, Phase.TO_GATE, Phase.EJECT, Phase.EJECT_BACK, Phase.TO_EXIT),
+    "s3_check": (Phase.TRANSFER_IN, Phase.CLAMP, Phase.FILL, Phase.SETTLE, Phase.UNCLAMP,
+                 Phase.EJECT, Phase.EJECT_BACK, Phase.TO_EXIT),
+    "s4_gate": (Phase.TRANSFER_IN, Phase.CLAMP, Phase.FILL, Phase.SETTLE, Phase.UNCLAMP,
+                Phase.TRANSFER_OUT, Phase.CHECK),
+}  # fmt: skip
+
 
 class ReferenceSequence:
     def __init__(
@@ -58,6 +115,7 @@ class ReferenceSequence:
         setpoint_m: float,
         running: bool = False,
         pump_signal: watermark.PumpSignal | None = None,
+        alarm_params: AlarmParams | None = None,
     ) -> None:
         if params.tank is None or params.sorting is None:
             raise ValueError("the sequence drives the whole line: tank and sorting are needed")
@@ -69,6 +127,12 @@ class ReferenceSequence:
         self._scan_count = 0
         self.setpoint_m = setpoint_m
         self.mode = Mode.RUNNING if running else Mode.STOPPED
+        self.a = alarm_params or AlarmParams()
+        self.alarms = Alarm(0)  # latched until acknowledged
+        self._alive_before: int | None = None
+        self._alive_still = 0
+        self._s5_on = 0
+        self._stuck_on = {name: 0 for name in NO_BOTTLE_AT}
         self.bottles: list[Bottle] = []
         self._start_before = False
         self._integral = np.zeros(1)
@@ -77,17 +141,46 @@ class ReferenceSequence:
 
     # -- one scan ------------------------------------------------------------
 
+    def _present(self, inp: Inputs) -> Alarm:
+        """Alarms whose condition holds on this scan, before the sequence runs."""
+        a = self.a
+        now = Alarm(0)
+        if not inp.estop_ok:
+            now |= Alarm.ESTOP
+        if not inp.motor_ok:
+            now |= Alarm.MOTOR_TRIP
+        if inp.sim_alive == self._alive_before:
+            self._alive_still += 1
+        else:
+            self._alive_before, self._alive_still = inp.sim_alive, 0
+        if self._alive_still >= a.comm:
+            now |= Alarm.COMM_LOSS
+        self._s5_on = self._s5_on + 1 if inp.s5_good else 0
+        if self._s5_on >= a.exit_jam:
+            now |= Alarm.EXIT_JAM
+        if (inp.clamp_extended and inp.clamp_retracted) or (inp.eject_extended and inp.eject_retracted):
+            now |= Alarm.SENSOR_STUCK
+        for name, phases in NO_BOTTLE_AT.items():
+            on = getattr(inp, name) and self.phase in phases
+            self._stuck_on[name] = self._stuck_on[name] + 1 if on else 0
+            if self._stuck_on[name] >= a.sensor:
+                now |= Alarm.SENSOR_STUCK
+        return now
+
     def scan(self, inp: Inputs) -> Outputs:
         self._scan_count += 1
-        healthy = inp.estop_ok and inp.motor_ok
         start_pressed = inp.pb_start and not self._start_before
         self._start_before = inp.pb_start
 
-        if not healthy:
+        present = self._present(inp)
+        self.alarms |= present
+        if self.alarms and self.mode is Mode.FAULT and inp.pb_ack:
+            # Acknowledge: an alarm whose cause is gone clears, the others stay.
+            self.alarms &= present
+        if self.alarms:
             self.mode = Mode.FAULT
         elif self.mode is Mode.FAULT:
-            if inp.pb_ack:
-                self.mode = Mode.STOPPED
+            self.mode = Mode.STOPPED
         elif self.mode is Mode.STOPPED:
             if start_pressed and inp.pb_stop_ok:
                 self._resume()
@@ -102,7 +195,7 @@ class ReferenceSequence:
 
     def outputs(self) -> Outputs:
         if self.mode not in (Mode.RUNNING, Mode.STOPPING):
-            return Outputs(lamp_fault=self.mode is Mode.FAULT)
+            return Outputs(lamp_fault=self.mode is Mode.FAULT, alarms=int(self.alarms))
         return Outputs(
             conveyor_run=self.phase in CONVEYOR_PHASES,
             fill_valve=self.phase == Phase.FILL,
@@ -110,6 +203,7 @@ class ReferenceSequence:
             eject_extend=self.phase == Phase.EJECT,
             pump_speed=self._pump,
             lamp_run=True,
+            alarms=int(self.alarms),
         )
 
     # -- tank level loop -----------------------------------------------------
@@ -141,6 +235,7 @@ class ReferenceSequence:
         self._tank_n, self._tank_y, self._tank_u = 0, 0.0, 0.0
         self._fit = [0.0] * 5  # n, sum t, sum y, sum t2, sum t y
         self._settle = [0.0] * 3  # n, sum d, sum d2
+        self._leak = [0.0, 0.0]  # sum of the first and of the last leak_window SETTLE samples
         self._check = [0.0] * 2  # n, sum y
 
     def _go(self, phase: int) -> None:
@@ -153,6 +248,7 @@ class ReferenceSequence:
             return  # clean start, nothing was interrupted
         self._interrupted = True
         self._settle = [0.0] * 3
+        self._leak = [0.0, 0.0]
         self._check = [0.0] * 2
         self._go(Phase.CLAMP if self.phase in CLAMPED_PHASES else self.phase)
 
@@ -187,7 +283,17 @@ class ReferenceSequence:
                 d = y1 - sp
                 for i, term in enumerate((1.0, d, d * d)):
                     self._settle[i] += term
+            w = self.a.leak_window
+            if pl.settle_sample_from < self._scans <= pl.settle_sample_from + w:
+                self._leak[0] += y1
+            if self._scans > pl.settle_scans - w:
+                self._leak[1] += y1
             if self._scans >= pl.settle_scans:
+                # Valve closed, bottle clamped: the level must stay flat.
+                if (self._leak[1] - self._leak[0]) / w > self.a.leak_m:
+                    self.alarms |= Alarm.VALVE_LEAK
+                    self.mode = Mode.FAULT
+                self._leak = [0.0, 0.0]
                 return self._go(Phase.UNCLAMP)
         elif phase == Phase.UNCLAMP:
             if inp.clamp_retracted:
@@ -215,7 +321,9 @@ class ReferenceSequence:
         elif phase == Phase.TO_EXIT and inp.s5_good:
             return self._finish()
 
-        if self._scans >= pl.phase_timeout_scans:
+        watched = WATCHED.get(phase)
+        if watched is not None and self._scans >= getattr(self.a, watched[0]):
+            self.alarms |= watched[1]
             self.mode = Mode.FAULT
 
     def _finish(self) -> None:

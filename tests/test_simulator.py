@@ -70,17 +70,18 @@ def test_input_bits_follow_the_addresses():
 
 
 def test_outputs_from_registers_by_hand():
-    # coils: CONVEYOR_RUN (0), CLAMP_EXTEND (2), LAMP_RUN (4); PUMP_SPEED 2500 x 1e-4 = 0.25
-    out = outputs_from([True, False, True, False, True, False], [7, 2500])
-    want = Outputs(conveyor_run=True, clamp_extend=True, lamp_run=True, pump_speed=0.25)
+    # coils: CONVEYOR_RUN (0), CLAMP_EXTEND (2), LAMP_RUN (4); PUMP_SPEED 2500 x 1e-4 = 0.25;
+    # ALARMS 0b101 = 5 read as it is
+    out = outputs_from([True, False, True, False, True, False], [7, 2500, 5])
+    want = Outputs(conveyor_run=True, clamp_extend=True, lamp_run=True, pump_speed=0.25, alarms=5)
     check(out, want, "sorties lues")
 
 
 def test_output_registers_by_hand():
-    coils, words = output_registers(Outputs(fill_valve=True, pump_speed=0.35), plc_alive=65537)
+    coils, words = output_registers(Outputs(fill_valve=True, pump_speed=0.35, alarms=0x8001), plc_alive=65537)
     check(coils, [False, True, False, False, False, False], "bobines")
-    # PLC_ALIVE 65537 mod 65536 = 1; PUMP_SPEED 0.35 / 1e-4 = 3500
-    check(words, [1, 3500], "registres de sortie")
+    # PLC_ALIVE 65537 mod 65536 = 1; PUMP_SPEED 0.35 / 1e-4 = 3500; ALARMS 0x8001 = 32769
+    check(words, [1, 3500, 32769], "registres de sortie")
 
 
 # --- the step, without the network ---------------------------------------------

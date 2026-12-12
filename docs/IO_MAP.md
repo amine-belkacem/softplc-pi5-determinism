@@ -61,6 +61,7 @@ Modbus table: holding register, function code 16.
 |---|---|---|---|---|
 | 0 | `%QW0` | `PLC_ALIVE` | UINT | PLC life counter, +1 per scan, 65535 -> 0 |
 | 1 | `%QW1` | `PUMP_SPEED` | UINT, 1 count = 0.0001 (0 to 1), 0 to 10000 | buffer tank pump speed command |
+| 2 | `%QW2` | `ALARMS` | UINT | alarm bits, latched until acknowledged (J3) |
 
 ## Why it is wired this way
 

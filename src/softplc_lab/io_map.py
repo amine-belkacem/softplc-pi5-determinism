@@ -120,6 +120,8 @@ LAMP_FAULT = Signal("LAMP_FAULT", _CO, 5, "red lamp, fault present")
 # heartbeat program, so the J0 probe can tell a running PLC in both cases.
 PLC_ALIVE = Signal("PLC_ALIVE", _HR, 0, "PLC life counter, +1 per scan, 65535 -> 0")
 PUMP_SPEED = Analog("PUMP_SPEED", _HR, 1, "buffer tank pump speed command", "-", 1e-4, 0, 10000)
+# Added at J3: one bit per alarm, latched until acknowledged (list in docs/PROCESS.md).
+ALARMS = Signal("ALARMS", _HR, 2, "alarm bits, latched until acknowledged (J3)")
 
 SIGNALS: tuple[Signal, ...] = (
     S1_ENTRY, S2_FILL, S3_CHECK, S4_GATE, S5_GOOD, S6_REJECT,
@@ -127,7 +129,7 @@ SIGNALS: tuple[Signal, ...] = (
     MOTOR_OK, ESTOP_OK, PB_START, PB_STOP_OK, PB_ACK,
     LEVEL_FILL, LEVEL_CHECK, LEVEL_TANK, SIM_ALIVE,
     CONVEYOR_RUN, FILL_VALVE, CLAMP_EXTEND, EJECT_EXTEND, LAMP_RUN, LAMP_FAULT,
-    PLC_ALIVE, PUMP_SPEED,
+    PLC_ALIVE, PUMP_SPEED, ALARMS,
 )  # fmt: skip
 
 # Seeds, first and last included. A run outside its range could silently reuse

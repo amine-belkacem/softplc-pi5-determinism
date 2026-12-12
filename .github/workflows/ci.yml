@@ -86,6 +86,16 @@ jobs:
           fi
           echo "OK: the falsified pump command expectation is caught"
 
+      - name: A clamp alarm delay doubled in the reference must fail the J3 fault scenarios (F4)
+        run: |
+          sed -i 's/    clamp: int = 150  # 0.46 s out, 0.55 s back/    clamp: int = 300  # 0.46 s out, 0.55 s back/' src/softplc_lab/sequence.py
+          grep -q "clamp: int = 300" src/softplc_lab/sequence.py || { echo "ECHEC: sed did not change the delay"; exit 1; }
+          if python -m pytest -q -p no:cacheprovider tests/test_faults_j3.py -k clamp_jam; then
+            echo "ECHEC: the F4 scenario does not see a delay too long"; exit 1
+          fi
+          git checkout -- src/softplc_lab/sequence.py
+          echo "OK: the too long clamp delay is caught"
+
   plc:
     runs-on: ubuntu-latest
     steps:
@@ -192,3 +202,15 @@ jobs:
             echo "ECHEC: the replay does not see a restart without the clamp"; exit 1
           fi
           echo "OK: the replay catches the restart without the clamp"
+      - name: J3 - the faults replayed on the ST program (alarms scan by scan)
+        run: |
+          softplc-replay record --scenario scenarios/replay_j3_faults.toml --seconds 115 --in-flight 0.0111 --out /tmp/replay_j3.csv
+          softplc-replay st --recording /tmp/replay_j3.csv --program ProductionMain --workdir /tmp/replay_j3 plc/production/pous/function-blocks/FB_TankPI.st plc/production/pous/function-blocks/FB_CycleFeatures.st plc/production/pous/function-blocks/FB_ProductionLine.st plc/production/pous/programs/ProductionMain.st
+      - name: An acknowledgement that clears nothing must fail the J3 replay
+        run: |
+          sed 's/    alarms := alarms AND present;/    alarms := alarms;/' plc/production/pous/function-blocks/FB_ProductionLine.st > /tmp/FB_ProductionLine_noack.st
+          grep -q "    alarms := alarms;" /tmp/FB_ProductionLine_noack.st || { echo "ECHEC: sed did not break anything"; exit 1; }
+          if softplc-replay st --recording /tmp/replay_j3.csv --program ProductionMain --workdir /tmp/replay_j3_bad plc/production/pous/function-blocks/FB_TankPI.st plc/production/pous/function-blocks/FB_CycleFeatures.st /tmp/FB_ProductionLine_noack.st plc/production/pous/programs/ProductionMain.st; then
+            echo "ECHEC: the J3 replay does not see a broken acknowledgement"; exit 1
+          fi
+          echo "OK: the broken acknowledgement is caught"
