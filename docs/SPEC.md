@@ -257,10 +257,10 @@ purpose and may be amended once that specification exists.
 |---|---|
 | J0 | bench bring-up: probe, heartbeat program, pinned OpenPLC install, CI (PC side done; Pi side to run) |
 | J1 | plant core (done) + sorting station, discrete faults, emergency stop, real-time Modbus server, `docs/IO_MAP.md`, live view (F11), real-time drifts (F13), falsification hook and traces (F15, after the sorting station), watermark input (F17) |
-| J2 | production Grafcet in ST, `FB_TankPI` (F9), `FB_CycleFeatures` (F10), the line runs, 1000-bottle campaign (F3), replay (F16) |
+| J2 | production Grafcet in ST, `FB_TankPI` (F9), `FB_CycleFeatures` (F10), the line runs, replay (F16) |
 | J3 | GEMMA, watchdogs, every fault detected in time (F4, F6, F7) |
 | J4 | OPC UA with the read-only account (F14), FUXA synoptic, ISA-18.2 alarms, history, tank level trend and high/low alarms (F5, F8), demo video, recording of the run used by the online demo |
-| J5 | measurements on the stock kernel, direct Ethernet cable (M1-M6) |
+| J5 | direct Ethernet cable: liquid in flight measured again, 1000-bottle campaign (F3); measurements on the stock kernel (M1-M6) |
 | J6 | PREEMPT_RT, same matrix, verdict |
 | J7 | external GPIO measurement with a logic analyser (about 25 € of hardware) |
 | J8 | publication, online demo published (F12) |
@@ -276,3 +276,4 @@ purpose and may be amended once that specification exists.
 | A5 | 2026-12-11 | plc-drift-twin, LLM-written PLC code | real-time drifts (F13), read-only OPC UA account (F14), replay of recorded inputs on another ST program (F16) | accepted, to do at J1 (F13), J2 (F16) and J4 (F14) |
 | A6 | 2026-12-11 | ics-stealthy-attack-bench | F15 made precise before being coded (one call per scan with the three sensors, commands in force, state, per-line parameters, damage ground truth); watermark input on the pump command (F17) | done at J1 (F15 in `plant/falsify.py`, F17 in `plant/watermark.py`) |
 | A7 | 2026-12-11 | me | OpenPLC Runtime v4.3.2 -> v4.4.1 (fe0ccce) before the first install, to match OpenPLC Editor 4.4.1. Checked unchanged: pymodbus 3.11.2, the Modbus client keeping the last value, the relative sleep of the master. New: a dispatcher thread wakes the tasks, and finer scan statistics (wake latency, dispatch delay). | done |
+| A8 | 2026-12-12 | me | 1000-bottle campaign (F3) moved from J2 to J5, on the Ethernet link. On the Wi-Fi bench the valve closes about 39 ms late and the overfill spreads by 2.0 mm (6.5 to 15.2 mm), more than the 4 mm tolerance allows; the in-flight value of the PLC program is set to the 11.1 mm measured there and measured again on the cable. | accepted |

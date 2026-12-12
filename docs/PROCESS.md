@@ -385,6 +385,15 @@ So the J1 warning holds: the in-flight value must be measured on the bench.
 On this Wi-Fi link the spread alone (2.0 mm, range 8.7 mm) already exceeds
 the 4 mm tolerance, so recalibrating the mean is not enough for F3 here.
 
+Decision (amendment A8): the program's in-flight value is set to the 11.1 mm
+measured here (`IN_FLIGHT_M` in `ProductionMain`, the Python reference keeps
+the 6.25 mm of the plant alone), and the F3 campaign waits for the Ethernet
+link (J5), where it is measured again. Applied to the check levels of this
+same run, 11.1 mm would have rejected 1 bottle of 15 (6.5 mm, 4.6 mm under
+the new target), against 11 of 15 with 6.25 mm (the PLC rejected 12 of the
+14 bottles that finished). That is an estimate on the run used for the
+calibration, not a new run.
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why

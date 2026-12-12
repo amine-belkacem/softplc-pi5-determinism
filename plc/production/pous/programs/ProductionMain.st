@@ -5,7 +5,13 @@ PROGRAM ProductionMain
 
      PLC_ALIVE (%QW0) counts the scans so the simulator can tell a running PLC
      from a frozen one; SIM_ALIVE (%IW3) is read for the same purpose in the
-     other direction, and its watchdog comes with the other ones at J3. *)
+     other direction, and its watchdog comes with the other ones at J3.
+
+     IN_FLIGHT_M is the liquid still falling when the valve closes, as measured
+     on the bench, not the 6.25 mm of the plant alone: the Modbus round trip
+     closes the valve later. 11.1 mm was measured over Wi-Fi on 2026-12-12
+     (docs/PROCESS.md, results/j2); it is measured again on the Ethernet
+     link before the F3 campaign. *)
   VAR
     s1_entry        AT %IX0.0 : BOOL;
     s2_fill         AT %IX0.1 : BOOL;
@@ -38,6 +44,9 @@ PROGRAM ProductionMain
 
     line : FB_ProductionLine;
   END_VAR
+  VAR CONSTANT
+    IN_FLIGHT_M : LREAL := 0.0111;  (* Wi-Fi bench, 2026-12-12 *)
+  END_VAR
 
   line(s1_entry := s1_entry, s2_fill := s2_fill, s3_check := s3_check,
        s4_gate := s4_gate, s5_good := s5_good, s6_reject := s6_reject,
@@ -46,7 +55,7 @@ PROGRAM ProductionMain
        motor_ok := motor_ok, estop_ok := estop_ok,
        pb_start := pb_start, pb_stop_ok := pb_stop_ok, pb_ack := pb_ack,
        level_fill_raw := level_fill, level_check_raw := level_check,
-       level_tank_raw := level_tank);
+       level_tank_raw := level_tank, in_flight_m := IN_FLIGHT_M);
 
   conveyor_run := line.conveyor_run;
   fill_valve := line.fill_valve;
