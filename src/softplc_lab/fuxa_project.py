@@ -86,6 +86,9 @@ def alarms() -> list:
 
 
 def project(address: str, views: list | None = None) -> dict:
+    from .fuxa_views import charts, synoptic
+
+    views = views or [synoptic()]
     return {
         "version": "1.00",
         "name": "softplc-pi5-determinism",
@@ -103,6 +106,7 @@ def project(address: str, views: list | None = None) -> dict:
         "hmi": {"views": views or [], "layout": {"start": (views or [{}])[0].get("id", ""), "navigation": {},
                                                  "header": {}, "showdev": False}},
         "alarms": alarms(),
+        "charts": charts(),
         "server": {"id": "0", "name": "FUXA Server", "type": "FuxaServer", "property": {}, "polling": 1000},
     }
 
