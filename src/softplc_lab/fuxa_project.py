@@ -104,7 +104,9 @@ def project(address: str, views: list | None = None) -> dict:
             }
         },
         "hmi": {"views": views or [], "layout": {"start": (views or [{}])[0].get("id", ""), "navigation": {},
-                                                 "header": {}, "showdev": False}},
+                                                 "header": {}, "showdev": False,
+                                                 # FUXA reads it without checking it exists
+                                                 "inputdialog": "false"}},
         "alarms": alarms(),
         "charts": charts(),
         "server": {"id": "0", "name": "FUXA Server", "type": "FuxaServer", "property": {}, "polling": 1000},

@@ -1,0 +1,2759 @@
+{
+  "version": "1.00",
+  "name": "softplc-pi5-determinism",
+  "devices": {
+    "plc-opcua": {
+      "id": "plc-opcua",
+      "name": "PLC",
+      "type": "OPCUA",
+      "enabled": true,
+      "polling": 1000,
+      "property": {
+        "address": "opc.tcp://172.23.213.105:4840/openplc/opcua"
+      },
+      "tags": {
+        "t_s1_entry": {
+          "id": "t_s1_entry",
+          "name": "s1_entry",
+          "label": "s1_entry",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.s1_entry",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_s2_fill": {
+          "id": "t_s2_fill",
+          "name": "s2_fill",
+          "label": "s2_fill",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.s2_fill",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_s3_check": {
+          "id": "t_s3_check",
+          "name": "s3_check",
+          "label": "s3_check",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.s3_check",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_s4_gate": {
+          "id": "t_s4_gate",
+          "name": "s4_gate",
+          "label": "s4_gate",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.s4_gate",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_s5_good": {
+          "id": "t_s5_good",
+          "name": "s5_good",
+          "label": "s5_good",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.s5_good",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_s6_reject": {
+          "id": "t_s6_reject",
+          "name": "s6_reject",
+          "label": "s6_reject",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.s6_reject",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_clamp_extended": {
+          "id": "t_clamp_extended",
+          "name": "clamp_extended",
+          "label": "clamp_extended",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.clamp_extended",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_clamp_retracted": {
+          "id": "t_clamp_retracted",
+          "name": "clamp_retracted",
+          "label": "clamp_retracted",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.clamp_retracted",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_eject_extended": {
+          "id": "t_eject_extended",
+          "name": "eject_extended",
+          "label": "eject_extended",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.eject_extended",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_eject_retracted": {
+          "id": "t_eject_retracted",
+          "name": "eject_retracted",
+          "label": "eject_retracted",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.eject_retracted",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_motor_ok": {
+          "id": "t_motor_ok",
+          "name": "motor_ok",
+          "label": "motor_ok",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.motor_ok",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_estop_ok": {
+          "id": "t_estop_ok",
+          "name": "estop_ok",
+          "label": "estop_ok",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.estop_ok",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_pb_start": {
+          "id": "t_pb_start",
+          "name": "pb_start",
+          "label": "pb_start",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.pb_start",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_pb_stop_ok": {
+          "id": "t_pb_stop_ok",
+          "name": "pb_stop_ok",
+          "label": "pb_stop_ok",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.pb_stop_ok",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_pb_ack": {
+          "id": "t_pb_ack",
+          "name": "pb_ack",
+          "label": "pb_ack",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.pb_ack",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_level_fill": {
+          "id": "t_level_fill",
+          "name": "level_fill",
+          "label": "level_fill",
+          "type": "Int16",
+          "address": "ns=2;s=PLC.ProductionMain.level_fill",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_level_check": {
+          "id": "t_level_check",
+          "name": "level_check",
+          "label": "level_check",
+          "type": "Int16",
+          "address": "ns=2;s=PLC.ProductionMain.level_check",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_level_tank": {
+          "id": "t_level_tank",
+          "name": "level_tank",
+          "label": "level_tank",
+          "type": "UInt16",
+          "address": "ns=2;s=PLC.ProductionMain.level_tank",
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_sim_alive": {
+          "id": "t_sim_alive",
+          "name": "sim_alive",
+          "label": "sim_alive",
+          "type": "UInt16",
+          "address": "ns=2;s=PLC.ProductionMain.sim_alive",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_conveyor_run": {
+          "id": "t_conveyor_run",
+          "name": "conveyor_run",
+          "label": "conveyor_run",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.conveyor_run",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_fill_valve": {
+          "id": "t_fill_valve",
+          "name": "fill_valve",
+          "label": "fill_valve",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.fill_valve",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_clamp_extend": {
+          "id": "t_clamp_extend",
+          "name": "clamp_extend",
+          "label": "clamp_extend",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.clamp_extend",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_eject_extend": {
+          "id": "t_eject_extend",
+          "name": "eject_extend",
+          "label": "eject_extend",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.eject_extend",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_lamp_run": {
+          "id": "t_lamp_run",
+          "name": "lamp_run",
+          "label": "lamp_run",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.lamp_run",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_lamp_fault": {
+          "id": "t_lamp_fault",
+          "name": "lamp_fault",
+          "label": "lamp_fault",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.lamp_fault",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_plc_alive": {
+          "id": "t_plc_alive",
+          "name": "plc_alive",
+          "label": "plc_alive",
+          "type": "UInt16",
+          "address": "ns=2;s=PLC.ProductionMain.plc_alive",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_pump_speed": {
+          "id": "t_pump_speed",
+          "name": "pump_speed",
+          "label": "pump_speed",
+          "type": "UInt16",
+          "address": "ns=2;s=PLC.ProductionMain.pump_speed",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_alarms": {
+          "id": "t_alarms",
+          "name": "alarms",
+          "label": "alarms",
+          "type": "UInt16",
+          "address": "ns=2;s=PLC.ProductionMain.alarms",
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_alarms_active": {
+          "id": "t_alarms_active",
+          "name": "alarms_active",
+          "label": "alarms_active",
+          "type": "UInt16",
+          "address": "ns=2;s=PLC.ProductionMain.alarms_active",
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_alarms_unacked": {
+          "id": "t_alarms_unacked",
+          "name": "alarms_unacked",
+          "label": "alarms_unacked",
+          "type": "UInt16",
+          "address": "ns=2;s=PLC.ProductionMain.alarms_unacked",
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_scada_ack": {
+          "id": "t_scada_ack",
+          "name": "scada_ack",
+          "label": "scada_ack",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.scada_ack",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_tank_setpoint_m": {
+          "id": "t_tank_setpoint_m",
+          "name": "tank_setpoint_m",
+          "label": "tank_setpoint_m",
+          "type": "Double",
+          "address": "ns=2;s=PLC.ProductionMain.tank_setpoint_m",
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_mode": {
+          "id": "t_line_mode",
+          "name": "line.mode",
+          "label": "line.mode",
+          "type": "Int16",
+          "address": "ns=2;s=PLC.ProductionMain.line.mode",
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_phase": {
+          "id": "t_line_phase",
+          "name": "line.phase",
+          "label": "line.phase",
+          "type": "Int16",
+          "address": "ns=2;s=PLC.ProductionMain.line.phase",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_good": {
+          "id": "t_line_good",
+          "name": "line.good",
+          "label": "line.good",
+          "type": "Int32",
+          "address": "ns=2;s=PLC.ProductionMain.line.good",
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_rejected": {
+          "id": "t_line_rejected",
+          "name": "line.rejected",
+          "label": "line.rejected",
+          "type": "Int32",
+          "address": "ns=2;s=PLC.ProductionMain.line.rejected",
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_pump_speed": {
+          "id": "t_line_pump_speed",
+          "name": "line.pump_speed",
+          "label": "line.pump_speed",
+          "type": "Double",
+          "address": "ns=2;s=PLC.ProductionMain.line.pump_speed",
+          "daq": {
+            "enabled": true,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_f1_transfer_s": {
+          "id": "t_line_fc_f1_transfer_s",
+          "name": "line.fc.f1_transfer_s",
+          "label": "line.fc.f1_transfer_s",
+          "type": "Double",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.f1_transfer_s",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_f2_stroke_s": {
+          "id": "t_line_fc_f2_stroke_s",
+          "name": "line.fc.f2_stroke_s",
+          "label": "line.fc.f2_stroke_s",
+          "type": "Double",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.f2_stroke_s",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_f3_fill_s": {
+          "id": "t_line_fc_f3_fill_s",
+          "name": "line.fc.f3_fill_s",
+          "label": "line.fc.f3_fill_s",
+          "type": "Double",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.f3_fill_s",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_f4_slope_m_s": {
+          "id": "t_line_fc_f4_slope_m_s",
+          "name": "line.fc.f4_slope_m_s",
+          "label": "line.fc.f4_slope_m_s",
+          "type": "Double",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.f4_slope_m_s",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_f5_sensor_gap_m": {
+          "id": "t_line_fc_f5_sensor_gap_m",
+          "name": "line.fc.f5_sensor_gap_m",
+          "label": "line.fc.f5_sensor_gap_m",
+          "type": "Double",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.f5_sensor_gap_m",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_f6_level_std_m": {
+          "id": "t_line_fc_f6_level_std_m",
+          "name": "line.fc.f6_level_std_m",
+          "label": "line.fc.f6_level_std_m",
+          "type": "Double",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.f6_level_std_m",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_t1_tank_level_m": {
+          "id": "t_line_fc_t1_tank_level_m",
+          "name": "line.fc.t1_tank_level_m",
+          "label": "line.fc.t1_tank_level_m",
+          "type": "Double",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.t1_tank_level_m",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_t2_pump_cmd": {
+          "id": "t_line_fc_t2_pump_cmd",
+          "name": "line.fc.t2_pump_cmd",
+          "label": "line.fc.t2_pump_cmd",
+          "type": "Double",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.t2_pump_cmd",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_check_level_m": {
+          "id": "t_line_fc_check_level_m",
+          "name": "line.fc.check_level_m",
+          "label": "line.fc.check_level_m",
+          "type": "Double",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.check_level_m",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_f4_valid": {
+          "id": "t_line_fc_f4_valid",
+          "name": "line.fc.f4_valid",
+          "label": "line.fc.f4_valid",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.f4_valid",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_settle_valid": {
+          "id": "t_line_fc_settle_valid",
+          "name": "line.fc.settle_valid",
+          "label": "line.fc.settle_valid",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.settle_valid",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_interrupted": {
+          "id": "t_line_fc_interrupted",
+          "name": "line.fc.interrupted",
+          "label": "line.fc.interrupted",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.interrupted",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_ready": {
+          "id": "t_line_fc_ready",
+          "name": "line.fc.ready",
+          "label": "line.fc.ready",
+          "type": "Boolean",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.ready",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        },
+        "t_line_fc_bottles": {
+          "id": "t_line_fc_bottles",
+          "name": "line.fc.bottles",
+          "label": "line.fc.bottles",
+          "type": "Int32",
+          "address": "ns=2;s=PLC.ProductionMain.line.fc.bottles",
+          "daq": {
+            "enabled": false,
+            "changed": true,
+            "interval": 60,
+            "restored": false
+          },
+          "init": ""
+        }
+      }
+    }
+  },
+  "hmi": {
+    "views": [
+      {
+        "id": "v_synoptic",
+        "name": "Synoptic",
+        "profile": {
+          "width": 1280,
+          "height": 900,
+          "bkcolor": "#ffffffff"
+        },
+        "items": {
+          "VAL_mode": {
+            "id": "VAL_mode",
+            "type": "svg-ext-value",
+            "name": "mode",
+            "property": {
+              "events": [],
+              "variable": "line.mode",
+              "variableId": "t_line_mode",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": []
+            },
+            "label": "Value"
+          },
+          "VAL_phase": {
+            "id": "VAL_phase",
+            "type": "svg-ext-value",
+            "name": "phase",
+            "property": {
+              "events": [],
+              "variable": "line.phase",
+              "variableId": "t_line_phase",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": []
+            },
+            "label": "Value"
+          },
+          "VAL_good": {
+            "id": "VAL_good",
+            "type": "svg-ext-value",
+            "name": "good",
+            "property": {
+              "events": [],
+              "variable": "line.good",
+              "variableId": "t_line_good",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": []
+            },
+            "label": "Value"
+          },
+          "VAL_rejected": {
+            "id": "VAL_rejected",
+            "type": "svg-ext-value",
+            "name": "rejected",
+            "property": {
+              "events": [],
+              "variable": "line.rejected",
+              "variableId": "t_line_rejected",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": []
+            },
+            "label": "Value"
+          },
+          "GSE_lamp_run": {
+            "id": "GSE_lamp_run",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "lamp_run",
+            "property": {
+              "events": [],
+              "variable": "lamp_run",
+              "variableId": "t_lamp_run",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_lamp_fault": {
+            "id": "GSE_lamp_fault",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "lamp_fault",
+            "property": {
+              "events": [],
+              "variable": "lamp_fault",
+              "variableId": "t_lamp_fault",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_conveyor_run": {
+            "id": "GSE_conveyor_run",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "conveyor_run",
+            "property": {
+              "events": [],
+              "variable": "conveyor_run",
+              "variableId": "t_conveyor_run",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_s1_entry": {
+            "id": "GSE_s1_entry",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "s1_entry",
+            "property": {
+              "events": [],
+              "variable": "s1_entry",
+              "variableId": "t_s1_entry",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_s2_fill": {
+            "id": "GSE_s2_fill",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "s2_fill",
+            "property": {
+              "events": [],
+              "variable": "s2_fill",
+              "variableId": "t_s2_fill",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_s3_check": {
+            "id": "GSE_s3_check",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "s3_check",
+            "property": {
+              "events": [],
+              "variable": "s3_check",
+              "variableId": "t_s3_check",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_s4_gate": {
+            "id": "GSE_s4_gate",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "s4_gate",
+            "property": {
+              "events": [],
+              "variable": "s4_gate",
+              "variableId": "t_s4_gate",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_s5_good": {
+            "id": "GSE_s5_good",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "s5_good",
+            "property": {
+              "events": [],
+              "variable": "s5_good",
+              "variableId": "t_s5_good",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_s6_reject": {
+            "id": "GSE_s6_reject",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "s6_reject",
+            "property": {
+              "events": [],
+              "variable": "s6_reject",
+              "variableId": "t_s6_reject",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_fill_valve": {
+            "id": "GSE_fill_valve",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "fill_valve",
+            "property": {
+              "events": [],
+              "variable": "fill_valve",
+              "variableId": "t_fill_valve",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#6250d6"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_clamp_extend": {
+            "id": "GSE_clamp_extend",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "clamp_extend",
+            "property": {
+              "events": [],
+              "variable": "clamp_extend",
+              "variableId": "t_clamp_extend",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#6250d6"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_clamp_extended": {
+            "id": "GSE_clamp_extended",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "clamp_extended",
+            "property": {
+              "events": [],
+              "variable": "clamp_extended",
+              "variableId": "t_clamp_extended",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_clamp_retracted": {
+            "id": "GSE_clamp_retracted",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "clamp_retracted",
+            "property": {
+              "events": [],
+              "variable": "clamp_retracted",
+              "variableId": "t_clamp_retracted",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_eject_extend": {
+            "id": "GSE_eject_extend",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "eject_extend",
+            "property": {
+              "events": [],
+              "variable": "eject_extend",
+              "variableId": "t_eject_extend",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#6250d6"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_eject_extended": {
+            "id": "GSE_eject_extended",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "eject_extended",
+            "property": {
+              "events": [],
+              "variable": "eject_extended",
+              "variableId": "t_eject_extended",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_eject_retracted": {
+            "id": "GSE_eject_retracted",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "eject_retracted",
+            "property": {
+              "events": [],
+              "variable": "eject_retracted",
+              "variableId": "t_eject_retracted",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_estop_ok": {
+            "id": "GSE_estop_ok",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "estop_ok",
+            "property": {
+              "events": [],
+              "variable": "estop_ok",
+              "variableId": "t_estop_ok",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_motor_ok": {
+            "id": "GSE_motor_ok",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "motor_ok",
+            "property": {
+              "events": [],
+              "variable": "motor_ok",
+              "variableId": "t_motor_ok",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_pb_stop_ok": {
+            "id": "GSE_pb_stop_ok",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "pb_stop_ok",
+            "property": {
+              "events": [],
+              "variable": "pb_stop_ok",
+              "variableId": "t_pb_stop_ok",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#1baf7a"
+                }
+              ]
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GXP_tank": {
+            "id": "GXP_tank",
+            "type": "svg-ext-gauge_progress",
+            "name": "tank",
+            "label": "HtmlProgress",
+            "property": {
+              "events": [],
+              "variable": "level_tank",
+              "variableId": "t_level_tank",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "minmax",
+                  "min": 0,
+                  "max": 10000,
+                  "style": [
+                    true,
+                    true
+                  ],
+                  "color": "#6250d6"
+                }
+              ]
+            }
+          },
+          "VAL_level_tank": {
+            "id": "VAL_level_tank",
+            "type": "svg-ext-value",
+            "name": "level_tank",
+            "property": {
+              "events": [],
+              "variable": "level_tank",
+              "variableId": "t_level_tank",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": []
+            },
+            "label": "Value"
+          },
+          "VAL_tank_sp": {
+            "id": "VAL_tank_sp",
+            "type": "svg-ext-value",
+            "name": "tank_sp",
+            "property": {
+              "events": [],
+              "variable": "tank_setpoint_m",
+              "variableId": "t_tank_setpoint_m",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": []
+            },
+            "label": "Value"
+          },
+          "HXI_tank_sp_in": {
+            "id": "HXI_tank_sp_in",
+            "type": "svg-ext-html_input",
+            "name": "tank_sp_in",
+            "label": "HtmlInput",
+            "property": {
+              "events": [],
+              "variable": "tank_setpoint_m",
+              "variableId": "t_tank_setpoint_m",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": ""
+            }
+          },
+          "VAL_pump": {
+            "id": "VAL_pump",
+            "type": "svg-ext-value",
+            "name": "pump",
+            "property": {
+              "events": [],
+              "variable": "line.pump_speed",
+              "variableId": "t_line_pump_speed",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": []
+            },
+            "label": "Value"
+          },
+          "HXC_tank": {
+            "id": "HXC_tank",
+            "type": "svg-ext-html_chart",
+            "name": "tank",
+            "label": "HtmlChart",
+            "property": {
+              "id": "chart_tank",
+              "type": "realtime1"
+            }
+          },
+          "HXB_ack": {
+            "id": "HXB_ack",
+            "type": "svg-ext-html_button",
+            "name": "Acknowledge",
+            "label": "HtmlButton",
+            "property": {
+              "events": [
+                {
+                  "type": "click",
+                  "action": "onSetValue",
+                  "actparam": "1"
+                }
+              ],
+              "variable": "scada_ack",
+              "variableId": "t_scada_ack",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": ""
+            }
+          },
+          "GSE_act_ESTOP": {
+            "id": "GSE_act_ESTOP",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_ESTOP",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 1
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_ESTOP": {
+            "id": "GSE_unack_ESTOP",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_ESTOP",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 1
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_MOTOR_TRIP": {
+            "id": "GSE_act_MOTOR_TRIP",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_MOTOR_TRIP",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 2
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_MOTOR_TRIP": {
+            "id": "GSE_unack_MOTOR_TRIP",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_MOTOR_TRIP",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 2
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_COMM_LOSS": {
+            "id": "GSE_act_COMM_LOSS",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_COMM_LOSS",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 4
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_COMM_LOSS": {
+            "id": "GSE_unack_COMM_LOSS",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_COMM_LOSS",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 4
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_TRANSFER_IN": {
+            "id": "GSE_act_TRANSFER_IN",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_TRANSFER_IN",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 8
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_TRANSFER_IN": {
+            "id": "GSE_unack_TRANSFER_IN",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_TRANSFER_IN",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 8
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_CLAMP_JAM": {
+            "id": "GSE_act_CLAMP_JAM",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_CLAMP_JAM",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 16
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_CLAMP_JAM": {
+            "id": "GSE_unack_CLAMP_JAM",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_CLAMP_JAM",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 16
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_FILL_TIMEOUT": {
+            "id": "GSE_act_FILL_TIMEOUT",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_FILL_TIMEOUT",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 32
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_FILL_TIMEOUT": {
+            "id": "GSE_unack_FILL_TIMEOUT",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_FILL_TIMEOUT",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 32
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_TRANSFER_OUT": {
+            "id": "GSE_act_TRANSFER_OUT",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_TRANSFER_OUT",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 64
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_TRANSFER_OUT": {
+            "id": "GSE_unack_TRANSFER_OUT",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_TRANSFER_OUT",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 64
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_TO_GATE": {
+            "id": "GSE_act_TO_GATE",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_TO_GATE",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 128
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_TO_GATE": {
+            "id": "GSE_unack_TO_GATE",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_TO_GATE",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 128
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_EJECT_JAM": {
+            "id": "GSE_act_EJECT_JAM",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_EJECT_JAM",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 256
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_EJECT_JAM": {
+            "id": "GSE_unack_EJECT_JAM",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_EJECT_JAM",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 256
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_TO_EXIT": {
+            "id": "GSE_act_TO_EXIT",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_TO_EXIT",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 512
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_TO_EXIT": {
+            "id": "GSE_unack_TO_EXIT",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_TO_EXIT",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 512
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_EXIT_JAM": {
+            "id": "GSE_act_EXIT_JAM",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_EXIT_JAM",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 1024
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_EXIT_JAM": {
+            "id": "GSE_unack_EXIT_JAM",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_EXIT_JAM",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 1024
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_VALVE_LEAK": {
+            "id": "GSE_act_VALVE_LEAK",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_VALVE_LEAK",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 2048
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_VALVE_LEAK": {
+            "id": "GSE_unack_VALVE_LEAK",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_VALVE_LEAK",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 2048
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_SENSOR_STUCK": {
+            "id": "GSE_act_SENSOR_STUCK",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_SENSOR_STUCK",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 4096
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_SENSOR_STUCK": {
+            "id": "GSE_unack_SENSOR_STUCK",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_SENSOR_STUCK",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 4096
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_TANK_HIGH": {
+            "id": "GSE_act_TANK_HIGH",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_TANK_HIGH",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 8192
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_TANK_HIGH": {
+            "id": "GSE_unack_TANK_HIGH",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_TANK_HIGH",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 8192
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_act_TANK_LOW": {
+            "id": "GSE_act_TANK_LOW",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "act_TANK_LOW",
+            "property": {
+              "events": [],
+              "variable": "alarms_active",
+              "variableId": "t_alarms_active",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#e87ba4"
+                }
+              ],
+              "bitmask": 16384
+            },
+            "label": "HtmlSemaphore"
+          },
+          "GSE_unack_TANK_LOW": {
+            "id": "GSE_unack_TANK_LOW",
+            "type": "svg-ext-gauge_semaphore",
+            "name": "unack_TANK_LOW",
+            "property": {
+              "events": [],
+              "variable": "alarms_unacked",
+              "variableId": "t_alarms_unacked",
+              "variableSrc": "plc-opcua",
+              "alarmId": "",
+              "alarmSrc": "",
+              "alarm": "",
+              "alarmColor": "",
+              "ranges": [
+                {
+                  "type": "range",
+                  "min": "0",
+                  "max": "0",
+                  "color": "#8a8986"
+                },
+                {
+                  "type": "range",
+                  "min": "1",
+                  "max": "1",
+                  "color": "#eda100"
+                }
+              ],
+              "bitmask": 16384
+            },
+            "label": "HtmlSemaphore"
+          }
+        },
+        "variables": {},
+        "svgcontent": "<svg width=\"1280\" height=\"900\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:svg=\"http://www.w3.org/2000/svg\" xmlns:html=\"http://www.w3.org/1999/xhtml\">\n <g>\n  <title>Layer 1</title>\n  <text x=\"30\" y=\"40\" font-family=\"sans-serif\" font-size=\"22\" font-weight=\"bold\" fill=\"#000000\" text-anchor=\"start\">Bottling line - OpenPLC on Raspberry Pi 5</text>\n  <text x=\"30\" y=\"66\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#8a8986\" text-anchor=\"start\">mode: 0 stopped, 1 running, 2 stopping, 3 fault</text>\n  <text x=\"30\" y=\"100\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Mode</text>\n  <g text-anchor=\"start\" font-family=\"sans-serif\" stroke-width=\"0\" font-size=\"16\" fill=\"none\" type=\"svg-ext-value\" id=\"VAL_mode\"><text y=\"100\" x=\"110\" xml:space=\"preserve\" text-anchor=\"start\" font-family=\"sans-serif\" font-size=\"16\" fill=\"#000000\" id=\"VAL_mode_t\" stroke-width=\"0\">##.##</text></g>\n  <text x=\"160\" y=\"100\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Step</text>\n  <g text-anchor=\"start\" font-family=\"sans-serif\" stroke-width=\"0\" font-size=\"16\" fill=\"none\" type=\"svg-ext-value\" id=\"VAL_phase\"><text y=\"100\" x=\"210\" xml:space=\"preserve\" text-anchor=\"start\" font-family=\"sans-serif\" font-size=\"16\" fill=\"#000000\" id=\"VAL_phase_t\" stroke-width=\"0\">##.##</text></g>\n  <text x=\"270\" y=\"100\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Good</text>\n  <g text-anchor=\"start\" font-family=\"sans-serif\" stroke-width=\"0\" font-size=\"16\" fill=\"none\" type=\"svg-ext-value\" id=\"VAL_good\"><text y=\"100\" x=\"320\" xml:space=\"preserve\" text-anchor=\"start\" font-family=\"sans-serif\" font-size=\"16\" fill=\"#000000\" id=\"VAL_good_t\" stroke-width=\"0\">##.##</text></g>\n  <text x=\"380\" y=\"100\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Rejected</text>\n  <g text-anchor=\"start\" font-family=\"sans-serif\" stroke-width=\"0\" font-size=\"16\" fill=\"none\" type=\"svg-ext-value\" id=\"VAL_rejected\"><text y=\"100\" x=\"460\" xml:space=\"preserve\" text-anchor=\"start\" font-family=\"sans-serif\" font-size=\"16\" fill=\"#000000\" id=\"VAL_rejected_t\" stroke-width=\"0\">##.##</text></g>\n  <text x=\"30\" y=\"130\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Run</text>\n  <g id=\"GSE_lamp_run\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_lamp_run_e\" cx=\"75\" cy=\"125\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"100\" y=\"130\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Fault</text>\n  <g id=\"GSE_lamp_fault\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_lamp_fault_e\" cx=\"150\" cy=\"125\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <rect x=\"30\" y=\"200\" width=\"800\" height=\"18\" rx=\"4\" fill=\"#dededeff\" stroke=\"#8a8986\"/>\n  <text x=\"30\" y=\"188\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Conveyor</text>\n  <g id=\"GSE_conveyor_run\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_conveyor_run_e\" cx=\"110\" cy=\"183\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_s1_entry\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_s1_entry_e\" cx=\"60\" cy=\"245\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"60\" y=\"275\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"middle\">S1 entry</text>\n  <g id=\"GSE_s2_fill\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_s2_fill_e\" cx=\"260\" cy=\"245\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"260\" y=\"275\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"middle\">S2 fill</text>\n  <g id=\"GSE_s3_check\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_s3_check_e\" cx=\"460\" cy=\"245\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"460\" y=\"275\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"middle\">S3 check</text>\n  <g id=\"GSE_s4_gate\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_s4_gate_e\" cx=\"610\" cy=\"245\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"610\" y=\"275\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"middle\">S4 gate</text>\n  <g id=\"GSE_s5_good\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_s5_good_e\" cx=\"780\" cy=\"245\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"780\" y=\"275\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"middle\">S5 good</text>\n  <g id=\"GSE_s6_reject\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_s6_reject_e\" cx=\"610\" cy=\"320\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"610\" y=\"350\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"middle\">S6 reject bin</text>\n  <text x=\"230\" y=\"395\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#000000\" text-anchor=\"start\">Filling station</text>\n  <g id=\"GSE_fill_valve\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_fill_valve_e\" cx=\"240\" cy=\"425\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"260\" y=\"430\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Valve</text>\n  <g id=\"GSE_clamp_extend\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_clamp_extend_e\" cx=\"240\" cy=\"455\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"260\" y=\"460\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Clamp out</text>\n  <g id=\"GSE_clamp_extended\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_clamp_extended_e\" cx=\"240\" cy=\"485\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"260\" y=\"490\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Clamp extended</text>\n  <g id=\"GSE_clamp_retracted\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_clamp_retracted_e\" cx=\"240\" cy=\"515\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"260\" y=\"520\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Clamp retracted</text>\n  <text x=\"430\" y=\"395\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#000000\" text-anchor=\"start\">Sorting gate</text>\n  <g id=\"GSE_eject_extend\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_eject_extend_e\" cx=\"440\" cy=\"425\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"460\" y=\"430\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Ejector out</text>\n  <g id=\"GSE_eject_extended\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_eject_extended_e\" cx=\"440\" cy=\"455\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"460\" y=\"460\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Ejector extended</text>\n  <g id=\"GSE_eject_retracted\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_eject_retracted_e\" cx=\"440\" cy=\"485\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"460\" y=\"490\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Ejector retracted</text>\n  <text x=\"640\" y=\"395\" font-family=\"sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#000000\" text-anchor=\"start\">Operator</text>\n  <g id=\"GSE_estop_ok\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_estop_ok_e\" cx=\"650\" cy=\"425\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"670\" y=\"430\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">E-stop healthy</text>\n  <g id=\"GSE_motor_ok\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_motor_ok_e\" cx=\"650\" cy=\"455\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"670\" y=\"460\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Thermal healthy</text>\n  <g id=\"GSE_pb_stop_ok\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_pb_stop_ok_e\" cx=\"650\" cy=\"485\" rx=\"11\" ry=\"11\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"670\" y=\"490\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Stop not pressed</text>\n  <text x=\"880\" y=\"100\" font-family=\"sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#000000\" text-anchor=\"start\">Buffer tank</text>\n  <g font-family=\"sans-serif\" font-size=\"14\" type=\"svg-ext-gauge_progress\" id=\"GXP_tank\"><rect fill=\"#dededeff\" height=\"260\" width=\"60\" y=\"120\" x=\"890\" id=\"A-GXP_tank\"/><rect fill=\"#6250d6\" height=\"130.0\" width=\"60\" y=\"250.0\" x=\"890\" id=\"B-GXP_tank\"/><foreignObject font-size=\"14\" id=\"H-GXP_tank\" width=\"60\" height=\"260\" y=\"120\" x=\"890\"/></g>\n  <text x=\"890\" y=\"400\" font-family=\"sans-serif\" font-size=\"11\" font-weight=\"normal\" fill=\"#8a8986\" text-anchor=\"start\">level (0.1 mm counts)</text>\n  <g text-anchor=\"start\" font-family=\"sans-serif\" stroke-width=\"0\" font-size=\"16\" fill=\"none\" type=\"svg-ext-value\" id=\"VAL_level_tank\"><text y=\"420\" x=\"890\" xml:space=\"preserve\" text-anchor=\"start\" font-family=\"sans-serif\" font-size=\"16\" fill=\"#000000\" id=\"VAL_level_tank_t\" stroke-width=\"0\">##.##</text></g>\n  <text x=\"980\" y=\"150\" font-family=\"sans-serif\" font-size=\"13\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Set point (m)</text>\n  <g text-anchor=\"start\" font-family=\"sans-serif\" stroke-width=\"0\" font-size=\"16\" fill=\"none\" type=\"svg-ext-value\" id=\"VAL_tank_sp\"><text y=\"175\" x=\"980\" xml:space=\"preserve\" text-anchor=\"start\" font-family=\"sans-serif\" font-size=\"16\" fill=\"#000000\" id=\"VAL_tank_sp_t\" stroke-width=\"0\">##.##</text></g>\n  <g stroke=\"#000000\" text-anchor=\"right\" font-family=\"sans-serif\" font-size=\"14\" fill=\"#f1f1f1ff\" type=\"svg-ext-html_input\" id=\"HXI_tank_sp_in\"><rect stroke=\"null\" fill=\"#ffffff\" id=\"HXI_tank_sp_in_r\" height=\"24\" width=\"80\" y=\"158\" x=\"1060\" stroke-width=\"0\"/><foreignObject id=\"H-HXI_tank_sp_in\" width=\"80\" height=\"24\" y=\"158\" x=\"1060\"><INPUT style=\"width: calc(100% - 7px); height: calc(100% - 7px); text-align: right; border: 1px solid #8a8986;\" type=\"text\" id=\"I-HXI_tank_sp_in\"/></foreignObject></g>\n  <text x=\"980\" y=\"210\" font-family=\"sans-serif\" font-size=\"13\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">Pump command (0-1)</text>\n  <g text-anchor=\"start\" font-family=\"sans-serif\" stroke-width=\"0\" font-size=\"16\" fill=\"none\" type=\"svg-ext-value\" id=\"VAL_pump\"><text y=\"235\" x=\"980\" xml:space=\"preserve\" text-anchor=\"start\" font-family=\"sans-serif\" font-size=\"16\" fill=\"#000000\" id=\"VAL_pump_t\" stroke-width=\"0\">##.##</text></g>\n  <g id=\"HXC_tank\" type=\"svg-ext-html_chart\" fill=\"#FFFFFF\" font-size=\"14\" font-family=\"sans-serif\" text-anchor=\"right\" stroke=\"#000000\"><rect stroke-width=\"0\" x=\"860\" y=\"440\" width=\"400\" height=\"190\" id=\"HXC_tank_r\" fill=\"#ffffff\"/><foreignObject x=\"860\" y=\"440\" height=\"190\" width=\"400\" id=\"H-HXC_tank\"><DIV style=\"width: 100%; height: 100%;\" id=\"D-HXC_tank\"></DIV></foreignObject></g>\n  <text x=\"30\" y=\"580\" font-family=\"sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#000000\" text-anchor=\"start\">Alarms</text>\n  <text x=\"300\" y=\"580\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#8a8986\" text-anchor=\"middle\">active</text>\n  <text x=\"350\" y=\"580\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#8a8986\" text-anchor=\"middle\">unacked</text>\n  <g id=\"HXB_ack\" type=\"svg-ext-html_button\" fill=\"#FFFFFF\" font-size=\"14\" font-family=\"sans-serif\" text-anchor=\"right\" stroke=\"#000000\"><rect stroke-width=\"0\" x=\"600\" y=\"558\" width=\"160\" height=\"32\" fill=\"#6250d6\" id=\"HXB_ack_r\"/><foreignObject x=\"600\" y=\"558\" height=\"32\" width=\"160\" id=\"H-HXB_ack\"><BUTTON style=\"width: 100%; height: 100%; background-color: #6250d6; color: rgb(255, 255, 255);\" class=\"md-btn md-btn-raised\" id=\"B-HXB_ack\">Acknowledge</BUTTON></foreignObject></g>\n  <text x=\"30\" y=\"610\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\"> 0 Emergency stop</text>\n  <g id=\"GSE_act_ESTOP\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_ESTOP_e\" cx=\"300\" cy=\"605\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_ESTOP\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_ESTOP_e\" cx=\"350\" cy=\"605\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"30\" y=\"636\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\"> 1 Conveyor thermal trip</text>\n  <g id=\"GSE_act_MOTOR_TRIP\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_MOTOR_TRIP_e\" cx=\"300\" cy=\"631\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_MOTOR_TRIP\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_MOTOR_TRIP_e\" cx=\"350\" cy=\"631\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"30\" y=\"662\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\"> 2 Link to the process lost</text>\n  <g id=\"GSE_act_COMM_LOSS\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_COMM_LOSS_e\" cx=\"300\" cy=\"657\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_COMM_LOSS\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_COMM_LOSS_e\" cx=\"350\" cy=\"657\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"30\" y=\"688\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\"> 3 Bottle not at the filling station</text>\n  <g id=\"GSE_act_TRANSFER_IN\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_TRANSFER_IN_e\" cx=\"300\" cy=\"683\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_TRANSFER_IN\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_TRANSFER_IN_e\" cx=\"350\" cy=\"683\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"30\" y=\"714\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\"> 4 Clamp cylinder jammed</text>\n  <g id=\"GSE_act_CLAMP_JAM\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_CLAMP_JAM_e\" cx=\"300\" cy=\"709\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_CLAMP_JAM\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_CLAMP_JAM_e\" cx=\"350\" cy=\"709\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"30\" y=\"740\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\"> 5 Fill level not reached</text>\n  <g id=\"GSE_act_FILL_TIMEOUT\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_FILL_TIMEOUT_e\" cx=\"300\" cy=\"735\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_FILL_TIMEOUT\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_FILL_TIMEOUT_e\" cx=\"350\" cy=\"735\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"30\" y=\"766\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\"> 6 Bottle not at the check station</text>\n  <g id=\"GSE_act_TRANSFER_OUT\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_TRANSFER_OUT_e\" cx=\"300\" cy=\"761\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_TRANSFER_OUT\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_TRANSFER_OUT_e\" cx=\"350\" cy=\"761\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"30\" y=\"792\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\"> 7 Bottle not at the sorting gate</text>\n  <g id=\"GSE_act_TO_GATE\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_TO_GATE_e\" cx=\"300\" cy=\"787\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_TO_GATE\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_TO_GATE_e\" cx=\"350\" cy=\"787\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"450\" y=\"610\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\"> 8 Reject cylinder jammed</text>\n  <g id=\"GSE_act_EJECT_JAM\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_EJECT_JAM_e\" cx=\"720\" cy=\"605\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_EJECT_JAM\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_EJECT_JAM_e\" cx=\"770\" cy=\"605\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"450\" y=\"636\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\"> 9 Bottle not at the exit</text>\n  <g id=\"GSE_act_TO_EXIT\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_TO_EXIT_e\" cx=\"720\" cy=\"631\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_TO_EXIT\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_TO_EXIT_e\" cx=\"770\" cy=\"631\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"450\" y=\"662\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">10 Jam at the exit</text>\n  <g id=\"GSE_act_EXIT_JAM\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_EXIT_JAM_e\" cx=\"720\" cy=\"657\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_EXIT_JAM\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_EXIT_JAM_e\" cx=\"770\" cy=\"657\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"450\" y=\"688\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">11 Fill valve leaking</text>\n  <g id=\"GSE_act_VALVE_LEAK\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_VALVE_LEAK_e\" cx=\"720\" cy=\"683\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_VALVE_LEAK\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_VALVE_LEAK_e\" cx=\"770\" cy=\"683\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"450\" y=\"714\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">12 Sensor inconsistent</text>\n  <g id=\"GSE_act_SENSOR_STUCK\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_SENSOR_STUCK_e\" cx=\"720\" cy=\"709\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_SENSOR_STUCK\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_SENSOR_STUCK_e\" cx=\"770\" cy=\"709\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"450\" y=\"740\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">13 Tank level high</text>\n  <g id=\"GSE_act_TANK_HIGH\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_TANK_HIGH_e\" cx=\"720\" cy=\"735\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_TANK_HIGH\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_TANK_HIGH_e\" cx=\"770\" cy=\"735\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <text x=\"450\" y=\"766\" font-family=\"sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#000000\" text-anchor=\"start\">14 Tank level low</text>\n  <g id=\"GSE_act_TANK_LOW\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_act_TANK_LOW_e\" cx=\"720\" cy=\"761\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n  <g id=\"GSE_unack_TANK_LOW\" type=\"svg-ext-gauge_semaphore\" fill=\"#000000\" font-size=\"14\" stroke=\"#000000\" font-family=\"sans-serif\"><ellipse id=\"GSE_unack_TANK_LOW_e\" cx=\"770\" cy=\"761\" rx=\"9\" ry=\"9\" fill=\"#8a8986\" stroke=\"#000000\"/></g>\n </g>\n</svg>"
+      }
+    ],
+    "layout": {
+      "start": "v_synoptic",
+      "navigation": {},
+      "header": {},
+      "showdev": false,
+      "inputdialog": "false"
+    }
+  },
+  "alarms": [
+    {
+      "name": "ESTOP",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 1
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Emergency stop",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "MOTOR_TRIP",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 2
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Conveyor thermal trip",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "COMM_LOSS",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 4
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Link to the process lost",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "TRANSFER_IN",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 8
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Bottle not at the filling station",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "CLAMP_JAM",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 16
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Clamp cylinder jammed",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "FILL_TIMEOUT",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 32
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Fill level not reached",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "TRANSFER_OUT",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 64
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Bottle not at the check station",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "TO_GATE",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 128
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Bottle not at the sorting gate",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "EJECT_JAM",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 256
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Reject cylinder jammed",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "TO_EXIT",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 512
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Bottle not at the exit",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "EXIT_JAM",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 1024
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Jam at the exit",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "VALVE_LEAK",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 2048
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Fill valve leaking",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "SENSOR_STUCK",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 4096
+      },
+      "highhigh": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Sensor inconsistent",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "TANK_HIGH",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 8192
+      },
+      "high": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Tank level high",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    },
+    {
+      "name": "TANK_LOW",
+      "property": {
+        "variableId": "t_alarms",
+        "bitmask": 16384
+      },
+      "high": {
+        "enabled": true,
+        "checkdelay": 1,
+        "min": 1,
+        "max": 1,
+        "timedelay": 0,
+        "text": "Tank level low",
+        "group": "line",
+        "ackmode": "float",
+        "bkcolor": "",
+        "color": ""
+      }
+    }
+  ],
+  "charts": [
+    {
+      "id": "chart_tank",
+      "name": "Tank level",
+      "lines": [
+        {
+          "id": "t_level_tank",
+          "name": "level (0.1 mm)",
+          "device": "PLC",
+          "color": "#6250d6"
+        }
+      ]
+    }
+  ],
+  "server": {
+    "id": "0",
+    "name": "FUXA Server",
+    "type": "FuxaServer",
+    "property": {},
+    "polling": 1000
+  }
+}
