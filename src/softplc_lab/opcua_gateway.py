@@ -144,6 +144,9 @@ async def serve(scenario: Scenario, port: int, passwords: dict[str, str], workdi
         return scan(inp)
 
     ref.scan = scan_with_scada
+    # The PLC starts with tank_setpoint_m := 0.5 (ProductionMain); the node must
+    # start there too, or the loop below would set the reference to 0.10 m.
+    await nodes["tank_setpoint_m"][0].write_value(ua.Variant(float(ref.tank_setpoint_m), ua.VariantType.Double))
     sim.start("127.0.0.1", 5021)  # the line runs in real time; its Modbus side is not used
     print(f"OPC UA stand-in on opc.tcp://127.0.0.1:{port}/openplc/opcua (scenario seed {scenario.seed})")
     async with server:

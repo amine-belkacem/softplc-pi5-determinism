@@ -118,7 +118,8 @@ def load(fuxa: str, prj: dict, password: str) -> None:
     _post(f"{fuxa}/api/project", prj)
     security = {"mode": {"securityMode": "SignAndEncrypt", "securityPolicy": "Basic256Sha256"},
                 "uid": "operator", "pwd": password}
-    _post(f"{fuxa}/api/device", {"params": {"query": "security", "name": DEVICE_ID, "value": json.dumps(security)}})
+    # FUXA serialises the value itself: send the object, not a JSON string.
+    _post(f"{fuxa}/api/device", {"params": {"query": "security", "name": DEVICE_ID, "value": security}})
 
 
 def main(argv: list[str] | None = None) -> int:

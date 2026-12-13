@@ -34,3 +34,26 @@ def test_stand_in_rights_match_f14(tmp_path):
         accepted = sorted(p for p, w in probe["write"].items() if w["accepted"])
         assert accepted == sorted(writable), f"ECHEC {user}: ecritures acceptees {accepted}"
     assert results == {"viewer": [], "operator": []}, f"ECHEC {results}"
+
+
+def test_stand_in_starts_at_the_plc_set_point(tmp_path):
+    """ProductionMain starts with tank_setpoint_m := 0.5; the stand-in must too."""
+    from asyncua import Client
+
+    port = 4960 + int(time.time()) % 30
+    (tmp_path / "srv").mkdir()
+    t = threading.Thread(
+        target=lambda: asyncio.run(opcua_gateway.serve(Scenario(running_at_start=True, duration_s=20.0),
+                                                       port, PASSWORDS, tmp_path / "srv")),
+        daemon=True,
+    )
+    t.start()
+    time.sleep(5.0)
+
+    async def read():
+        client = await opcua_check._session("127.0.0.1", port, "viewer", PASSWORDS["viewer"], tmp_path)
+        async with client:
+            return await client.get_node("ns=2;s=PLC.ProductionMain.tank_setpoint_m").read_value()
+
+    sp = asyncio.run(read())
+    assert sp == 0.5, f"ECHEC consigne cuve obtenu={sp} attendu=0.5"
