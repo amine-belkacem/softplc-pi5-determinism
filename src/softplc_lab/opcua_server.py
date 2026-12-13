@@ -81,8 +81,14 @@ def node(path: str, iec_type: str, writable: bool) -> dict:
     }
 
 
-def server(users: list[dict] | None = None) -> dict:
-    """The devices/servers/OpcUaServer.json content (PLCServer, protocol opcua)."""
+def server(users: list[dict] | None = None, bind: str = "0.0.0.0") -> dict:
+    """The devices/servers/OpcUaServer.json content (PLCServer, protocol opcua).
+
+    ``bind`` should be the Pi's address on the bench network: with 0.0.0.0 the
+    OpenPLC v4.4.1 plugin picks an address itself, and on this Pi it fell back
+    to the host name, which resolves to 127.0.1.1, so the server could only be
+    reached from the Pi (2026-12-13).
+    """
     return {
         "name": "OpcUaServer",
         "protocol": "opcua",
@@ -92,7 +98,7 @@ def server(users: list[dict] | None = None) -> dict:
                 "name": "softplc-pi5-determinism",
                 "applicationUri": "urn:openplc:opcua:server",
                 "productUri": "urn:openplc:runtime",
-                "bindAddress": "0.0.0.0",
+                "bindAddress": bind,
                 "port": 4840,
                 "endpointPath": "/openplc/opcua",
             },
@@ -139,14 +145,14 @@ def user(username: str, password: str, role: str) -> dict:
     }
 
 
-def with_users(project: Path, out: Path, users: list[dict]) -> Path:
+def with_users(project: Path, out: Path, users: list[dict], bind: str = "0.0.0.0") -> Path:
     """Copy ``project`` to ``out`` with the OPC UA server and its users added."""
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(project, out, ignore=shutil.ignore_patterns("build"))
     servers = out / "devices" / "servers"
     servers.mkdir(parents=True, exist_ok=True)
-    (servers / "OpcUaServer.json").write_text(json.dumps(server(users), indent=2) + "\n", encoding="utf-8")
+    (servers / "OpcUaServer.json").write_text(json.dumps(server(users, bind), indent=2) + "\n", encoding="utf-8")
     return out
 
 
@@ -155,7 +161,8 @@ def main(argv: list[str] | None = None) -> int:
 
     Reads the two passwords from the environment variables OPCUA_VIEWER_PASSWORD
     and OPCUA_OPERATOR_PASSWORD (set by tools/upload_plc.ps1 for its own
-    process only) and writes the project copy with users to OUT.
+    process only), the address to bind from OPCUA_BIND, and writes the
+    project copy with users to OUT.
     """
     import os
 
@@ -167,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
         user("viewer", os.environ.get("OPCUA_VIEWER_PASSWORD", ""), "viewer"),
         user("operator", os.environ.get("OPCUA_OPERATOR_PASSWORD", ""), "operator"),
     ]
-    out = with_users(Path(args[0]), Path(args[1]), users)
+    out = with_users(Path(args[0]), Path(args[1]), users, os.environ.get("OPCUA_BIND", "0.0.0.0"))
     print(f"project with OPC UA users written to {out}")
     return 0
 

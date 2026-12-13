@@ -585,6 +585,41 @@ hand tests in `test_production_line.st`; the generated vectors now compare
 `alarms_active` and `alarms_unacked` with the reference on every scan, and
 the F16 and J3 recordings still replay equal on `ProductionMain`.
 
+## OPC UA server and the read-only account (J4, F14)
+
+`softplc_lab.opcua_server` writes the OPC UA server of the production
+program in the OpenPLC Editor 4.4.1 format: 51 nodes (every located input
+and output, `alarms`, `alarms_active`, `alarms_unacked`, `scada_ack`,
+`tank_setpoint_m`, the line's mode, step, counters and pump command, the
+per-bottle features), one security profile (Basic256Sha256, sign and
+encrypt, user name; no anonymous access), and two accounts:
+
+| Account | Reads | Writes |
+|---|---|---|
+| `viewer` | every node | none (F14) |
+| `operator` (the SCADA) | every node | `scada_ack`, `tank_setpoint_m` |
+
+The editor keeps OPC UA passwords in clear in the project file, so the
+repository holds no account: `tools/upload_plc.ps1 -WithOpcUa` asks for the
+two passwords, writes a temporary copy of the project with them, uploads it
+and deletes it. The runtime receives only their hashes (checked in the built
+`conf/opcua.json`). `tests/test_opcua_server.py` checks that no password is
+committed, that the viewer can write nothing and the operator only the two
+SCADA variables.
+
+The bind address is the Pi's own address, taken from `-PiHost`. With
+`0.0.0.0` the OpenPLC v4.4.1 plugin chooses an address itself, and on this
+Pi it fell back to the host name, which resolves to `127.0.1.1`: the server
+listened, but only the Pi could reach it.
+
+F14 on the Pi (2026-12-13, Wi-Fi bench, `results/j4/opcua_f14.json`):
+`softplc-opcua-check` logs in as each account with a self-signed client
+certificate, reads every node and writes each one back with the value just
+read. `viewer`: 51 nodes read, 51 writes refused. `operator`: 51 read,
+writes accepted on `scada_ack` and `tank_setpoint_m` only, 49 refused. The
+plugin answers a refused write with `BadInternalError` rather than
+`BadUserAccessDenied`; the check counts any Bad status as a refusal.
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why

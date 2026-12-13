@@ -57,12 +57,13 @@ $tempProject = $null
 if ($WithOpcUa) {
     $env:OPCUA_VIEWER_PASSWORD = Read-Secret 'OPC UA password for "viewer" (read only)'
     $env:OPCUA_OPERATOR_PASSWORD = Read-Secret 'OPC UA password for "operator" (the SCADA)'
+    $env:OPCUA_BIND = $PiHost  # 0.0.0.0 ends up on 127.0.1.1 on this Pi
     $tempProject = Join-Path $env:TEMP ("softplc_opcua_" + [guid]::NewGuid().ToString('N'))
     try {
         & $python -m softplc_lab.opcua_server $projectPath $tempProject
         if ($LASTEXITCODE -ne 0) { throw 'could not write the project copy with OPC UA users' }
     } finally {
-        Remove-Item Env:OPCUA_VIEWER_PASSWORD, Env:OPCUA_OPERATOR_PASSWORD -ErrorAction SilentlyContinue
+        Remove-Item Env:OPCUA_VIEWER_PASSWORD, Env:OPCUA_OPERATOR_PASSWORD, Env:OPCUA_BIND -ErrorAction SilentlyContinue
     }
     $projectPath = $tempProject
 }

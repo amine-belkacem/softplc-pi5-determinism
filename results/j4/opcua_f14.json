@@ -1,0 +1,836 @@
+{
+  "host": "172.23.213.105",
+  "time_utc": "2026-12-13T15:45:03Z",
+  "accounts": [
+    {
+      "user": "viewer",
+      "read": {
+        "s1_entry": {
+          "ok": true,
+          "value": "True"
+        },
+        "s2_fill": {
+          "ok": true,
+          "value": "False"
+        },
+        "s3_check": {
+          "ok": true,
+          "value": "False"
+        },
+        "s4_gate": {
+          "ok": true,
+          "value": "False"
+        },
+        "s5_good": {
+          "ok": true,
+          "value": "False"
+        },
+        "s6_reject": {
+          "ok": true,
+          "value": "False"
+        },
+        "clamp_extended": {
+          "ok": true,
+          "value": "False"
+        },
+        "clamp_retracted": {
+          "ok": true,
+          "value": "True"
+        },
+        "eject_extended": {
+          "ok": true,
+          "value": "False"
+        },
+        "eject_retracted": {
+          "ok": true,
+          "value": "True"
+        },
+        "motor_ok": {
+          "ok": true,
+          "value": "True"
+        },
+        "estop_ok": {
+          "ok": true,
+          "value": "True"
+        },
+        "pb_start": {
+          "ok": true,
+          "value": "False"
+        },
+        "pb_stop_ok": {
+          "ok": true,
+          "value": "True"
+        },
+        "pb_ack": {
+          "ok": true,
+          "value": "False"
+        },
+        "level_fill": {
+          "ok": true,
+          "value": "37"
+        },
+        "level_check": {
+          "ok": true,
+          "value": "-45"
+        },
+        "level_tank": {
+          "ok": true,
+          "value": "4964"
+        },
+        "sim_alive": {
+          "ok": true,
+          "value": "30000"
+        },
+        "conveyor_run": {
+          "ok": true,
+          "value": "False"
+        },
+        "fill_valve": {
+          "ok": true,
+          "value": "False"
+        },
+        "clamp_extend": {
+          "ok": true,
+          "value": "False"
+        },
+        "eject_extend": {
+          "ok": true,
+          "value": "False"
+        },
+        "lamp_run": {
+          "ok": true,
+          "value": "False"
+        },
+        "lamp_fault": {
+          "ok": true,
+          "value": "True"
+        },
+        "plc_alive": {
+          "ok": true,
+          "value": "48188"
+        },
+        "pump_speed": {
+          "ok": true,
+          "value": "0"
+        },
+        "alarms": {
+          "ok": true,
+          "value": "4"
+        },
+        "alarms_active": {
+          "ok": true,
+          "value": "4"
+        },
+        "alarms_unacked": {
+          "ok": true,
+          "value": "4"
+        },
+        "scada_ack": {
+          "ok": true,
+          "value": "False"
+        },
+        "tank_setpoint_m": {
+          "ok": true,
+          "value": "0.5"
+        },
+        "line.mode": {
+          "ok": true,
+          "value": "3"
+        },
+        "line.phase": {
+          "ok": true,
+          "value": "9"
+        },
+        "line.good": {
+          "ok": true,
+          "value": "0"
+        },
+        "line.rejected": {
+          "ok": true,
+          "value": "0"
+        },
+        "line.pump_speed": {
+          "ok": true,
+          "value": "0.14653974999999864"
+        },
+        "line.fc.f1_transfer_s": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f2_stroke_s": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f3_fill_s": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f4_slope_m_s": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f5_sensor_gap_m": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f6_level_std_m": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.t1_tank_level_m": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.t2_pump_cmd": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.check_level_m": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f4_valid": {
+          "ok": true,
+          "value": "False"
+        },
+        "line.fc.settle_valid": {
+          "ok": true,
+          "value": "False"
+        },
+        "line.fc.interrupted": {
+          "ok": true,
+          "value": "False"
+        },
+        "line.fc.ready": {
+          "ok": true,
+          "value": "False"
+        },
+        "line.fc.bottles": {
+          "ok": true,
+          "value": "0"
+        }
+      },
+      "write": {
+        "s1_entry": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "s2_fill": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "s3_check": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "s4_gate": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "s5_good": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "s6_reject": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "clamp_extended": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "clamp_retracted": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "eject_extended": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "eject_retracted": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "motor_ok": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "estop_ok": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "pb_start": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "pb_stop_ok": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "pb_ack": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "level_fill": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "level_check": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "level_tank": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "sim_alive": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "conveyor_run": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "fill_valve": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "clamp_extend": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "eject_extend": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "lamp_run": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "lamp_fault": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "plc_alive": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "pump_speed": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "alarms": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "alarms_active": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "alarms_unacked": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "scada_ack": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "tank_setpoint_m": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.mode": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.phase": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.good": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.rejected": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.pump_speed": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f1_transfer_s": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f2_stroke_s": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f3_fill_s": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f4_slope_m_s": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f5_sensor_gap_m": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f6_level_std_m": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.t1_tank_level_m": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.t2_pump_cmd": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.check_level_m": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f4_valid": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.settle_valid": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.interrupted": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.ready": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.bottles": {
+          "accepted": false,
+          "status": "BadInternalError"
+        }
+      },
+      "failures": []
+    },
+    {
+      "user": "operator",
+      "read": {
+        "s1_entry": {
+          "ok": true,
+          "value": "True"
+        },
+        "s2_fill": {
+          "ok": true,
+          "value": "False"
+        },
+        "s3_check": {
+          "ok": true,
+          "value": "False"
+        },
+        "s4_gate": {
+          "ok": true,
+          "value": "False"
+        },
+        "s5_good": {
+          "ok": true,
+          "value": "False"
+        },
+        "s6_reject": {
+          "ok": true,
+          "value": "False"
+        },
+        "clamp_extended": {
+          "ok": true,
+          "value": "False"
+        },
+        "clamp_retracted": {
+          "ok": true,
+          "value": "True"
+        },
+        "eject_extended": {
+          "ok": true,
+          "value": "False"
+        },
+        "eject_retracted": {
+          "ok": true,
+          "value": "True"
+        },
+        "motor_ok": {
+          "ok": true,
+          "value": "True"
+        },
+        "estop_ok": {
+          "ok": true,
+          "value": "True"
+        },
+        "pb_start": {
+          "ok": true,
+          "value": "False"
+        },
+        "pb_stop_ok": {
+          "ok": true,
+          "value": "True"
+        },
+        "pb_ack": {
+          "ok": true,
+          "value": "False"
+        },
+        "level_fill": {
+          "ok": true,
+          "value": "37"
+        },
+        "level_check": {
+          "ok": true,
+          "value": "-45"
+        },
+        "level_tank": {
+          "ok": true,
+          "value": "4964"
+        },
+        "sim_alive": {
+          "ok": true,
+          "value": "30000"
+        },
+        "conveyor_run": {
+          "ok": true,
+          "value": "False"
+        },
+        "fill_valve": {
+          "ok": true,
+          "value": "False"
+        },
+        "clamp_extend": {
+          "ok": true,
+          "value": "False"
+        },
+        "eject_extend": {
+          "ok": true,
+          "value": "False"
+        },
+        "lamp_run": {
+          "ok": true,
+          "value": "False"
+        },
+        "lamp_fault": {
+          "ok": true,
+          "value": "True"
+        },
+        "plc_alive": {
+          "ok": true,
+          "value": "48299"
+        },
+        "pump_speed": {
+          "ok": true,
+          "value": "0"
+        },
+        "alarms": {
+          "ok": true,
+          "value": "4"
+        },
+        "alarms_active": {
+          "ok": true,
+          "value": "4"
+        },
+        "alarms_unacked": {
+          "ok": true,
+          "value": "4"
+        },
+        "scada_ack": {
+          "ok": true,
+          "value": "False"
+        },
+        "tank_setpoint_m": {
+          "ok": true,
+          "value": "0.5"
+        },
+        "line.mode": {
+          "ok": true,
+          "value": "3"
+        },
+        "line.phase": {
+          "ok": true,
+          "value": "9"
+        },
+        "line.good": {
+          "ok": true,
+          "value": "0"
+        },
+        "line.rejected": {
+          "ok": true,
+          "value": "0"
+        },
+        "line.pump_speed": {
+          "ok": true,
+          "value": "0.14653974999999864"
+        },
+        "line.fc.f1_transfer_s": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f2_stroke_s": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f3_fill_s": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f4_slope_m_s": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f5_sensor_gap_m": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f6_level_std_m": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.t1_tank_level_m": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.t2_pump_cmd": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.check_level_m": {
+          "ok": true,
+          "value": "0.0"
+        },
+        "line.fc.f4_valid": {
+          "ok": true,
+          "value": "False"
+        },
+        "line.fc.settle_valid": {
+          "ok": true,
+          "value": "False"
+        },
+        "line.fc.interrupted": {
+          "ok": true,
+          "value": "False"
+        },
+        "line.fc.ready": {
+          "ok": true,
+          "value": "False"
+        },
+        "line.fc.bottles": {
+          "ok": true,
+          "value": "0"
+        }
+      },
+      "write": {
+        "s1_entry": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "s2_fill": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "s3_check": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "s4_gate": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "s5_good": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "s6_reject": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "clamp_extended": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "clamp_retracted": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "eject_extended": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "eject_retracted": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "motor_ok": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "estop_ok": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "pb_start": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "pb_stop_ok": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "pb_ack": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "level_fill": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "level_check": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "level_tank": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "sim_alive": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "conveyor_run": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "fill_valve": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "clamp_extend": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "eject_extend": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "lamp_run": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "lamp_fault": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "plc_alive": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "pump_speed": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "alarms": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "alarms_active": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "alarms_unacked": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "scada_ack": {
+          "accepted": true
+        },
+        "tank_setpoint_m": {
+          "accepted": true
+        },
+        "line.mode": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.phase": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.good": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.rejected": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.pump_speed": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f1_transfer_s": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f2_stroke_s": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f3_fill_s": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f4_slope_m_s": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f5_sensor_gap_m": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f6_level_std_m": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.t1_tank_level_m": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.t2_pump_cmd": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.check_level_m": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.f4_valid": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.settle_valid": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.interrupted": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.ready": {
+          "accepted": false,
+          "status": "BadInternalError"
+        },
+        "line.fc.bottles": {
+          "accepted": false,
+          "status": "BadInternalError"
+        }
+      },
+      "failures": []
+    }
+  ]
+}
