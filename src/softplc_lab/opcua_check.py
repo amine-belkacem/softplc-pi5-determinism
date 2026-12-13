@@ -99,7 +99,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, help="JSON report")
     args = ap.parse_args(argv)
     accounts = (("viewer", ()), ("operator", ou.WRITABLE))
-    passwords = {u: getpass.getpass(f"OPC UA password for {u}: ") for u, _ in accounts}
+    import os
+
+    passwords = {
+        u: os.environ.get(f"OPCUA_{u.upper()}_PASSWORD") or getpass.getpass(f"OPC UA password for {u}: ")
+        for u, _ in accounts
+    }
     report = {"host": args.host, "time_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "accounts": []}
     failures = []
     with tempfile.TemporaryDirectory() as tmp:

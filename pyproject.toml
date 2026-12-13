@@ -22,6 +22,7 @@ softplc-probe = "softplc_lab.modbus_probe:main"
 softplc-sim = "softplc_lab.simulator:main"
 softplc-replay = "softplc_lab.replay:main"
 softplc-opcua-check = "softplc_lab.opcua_check:main"
+softplc-opcua-gateway = "softplc_lab.opcua_gateway:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
