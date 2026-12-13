@@ -188,3 +188,46 @@ TEST 'valve leak: 1 mm only is not a leak'
   ASSERT_EQ(WORD_TO_DINT(line.alarms), 0, 'ECHEC 1 mm ne doit pas lever VALVE_LEAK');
   ASSERT_EQ(line.phase, 4, 'ECHEC passage normal en UNCLAMP');
 END_TEST
+
+TEST 'ISA-18.2: acknowledged while active, back to normal on release'
+  line(comm_scans := 1000000, motor_ok := TRUE, estop_ok := FALSE, pb_stop_ok := TRUE,
+       level_tank_raw := 5000);
+  (* emergency stop pressed: active and unacknowledged (bit 0) *)
+  ASSERT_EQ(WORD_TO_DINT(line.alarms_active), 1, 'ECHEC AU active');
+  ASSERT_EQ(WORD_TO_DINT(line.alarms_unacked), 1, 'ECHEC AU non acquittee');
+  line(pb_ack := TRUE);
+  (* acknowledged, still pressed: active, acknowledged, line still in fault *)
+  ASSERT_EQ(WORD_TO_DINT(line.alarms_active), 1, 'ECHEC AU toujours active');
+  ASSERT_EQ(WORD_TO_DINT(line.alarms_unacked), 0, 'ECHEC AU acquittee');
+  ASSERT_EQ(line.mode, 3, 'ECHEC defaut tant que l AU est enfonce');
+  line(pb_ack := FALSE, estop_ok := TRUE);
+  (* released after the acknowledgement: normal, no second acknowledgement *)
+  ASSERT_EQ(WORD_TO_DINT(line.alarms), 0, 'ECHEC ALARMS vide apres relachement');
+  ASSERT_EQ(line.mode, 0, 'ECHEC a l arret, sans second acquittement');
+END_TEST
+
+TEST 'ISA-18.2: cleared before acknowledgement stays unacknowledged'
+  line(comm_scans := 1000000, motor_ok := TRUE, estop_ok := FALSE, pb_stop_ok := TRUE,
+       level_tank_raw := 5000);
+  line(estop_ok := TRUE);
+  ASSERT_EQ(WORD_TO_DINT(line.alarms_active), 0, 'ECHEC AU relachee: plus active');
+  ASSERT_EQ(WORD_TO_DINT(line.alarms_unacked), 1, 'ECHEC toujours non acquittee');
+  ASSERT_EQ(line.mode, 3, 'ECHEC toujours en defaut');
+  line(pb_ack := TRUE);
+  ASSERT_EQ(WORD_TO_DINT(line.alarms), 0, 'ECHEC normal apres acquittement');
+  ASSERT_EQ(line.mode, 0, 'ECHEC a l arret');
+END_TEST
+
+TEST 'tank warnings: high and low do not stop the line'
+  (* 8100 counts = 0.81 m > 0.80 m: TANK_HIGH (bit 13 = 8192), line runs on *)
+  line(comm_scans := 1000000, motor_ok := TRUE, estop_ok := TRUE, pb_stop_ok := TRUE,
+       pb_start := TRUE, level_tank_raw := 8100);
+  ASSERT_EQ(WORD_TO_DINT(line.alarms), 8192, 'ECHEC TANK_HIGH attendu');
+  ASSERT_EQ(line.mode, 1, 'ECHEC la ligne doit continuer');
+  ASSERT_TRUE(line.conveyor_run, 'ECHEC convoyeur toujours en marche');
+  (* 1900 counts = 0.19 m < 0.20 m: TANK_LOW (bit 14 = 16384) as well, high still unacked *)
+  line(level_tank_raw := 1900);
+  ASSERT_EQ(WORD_TO_DINT(line.alarms_active), 16384, 'ECHEC seul TANK_LOW actif');
+  ASSERT_EQ(WORD_TO_DINT(line.alarms_unacked), 24576, 'ECHEC haut et bas non acquittes (8192 + 16384)');
+  ASSERT_EQ(line.mode, 1, 'ECHEC toujours en marche');
+END_TEST

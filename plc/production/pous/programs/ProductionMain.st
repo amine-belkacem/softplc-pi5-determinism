@@ -6,7 +6,12 @@ PROGRAM ProductionMain
      PLC_ALIVE (%QW0) counts the scans so the simulator can tell a running PLC
      from a frozen one; SIM_ALIVE (%IW3) is watched for the same purpose in
      the other direction (COMM_LOSS alarm, J3). ALARMS (%QW2) carries the
-     latched alarm bits listed in FB_ProductionLine.
+     alarm bits listed in FB_ProductionLine (active OR unacknowledged).
+
+     For the SCADA (OPC UA, J4): scada_ack acknowledges like the button (the
+     program clears it after use), tank_setpoint_m moves the tank level set
+     point (kept within 0.10-0.90 m), alarms_active and alarms_unacked give
+     the ISA-18.2 state of every alarm.
 
      IN_FLIGHT_M is the liquid still falling when the valve closes, as measured
      on the bench, not the 6.25 mm of the plant alone: the Modbus round trip
@@ -45,20 +50,27 @@ PROGRAM ProductionMain
     alarms          AT %QW2 : WORD;
 
     line : FB_ProductionLine;
+    scada_ack : BOOL;                 (* written by the SCADA, one scan *)
+    tank_setpoint_m : LREAL := 0.5;   (* written by the SCADA *)
+    tank_sp : LREAL;
+    alarms_active : WORD;
+    alarms_unacked : WORD;
   END_VAR
   VAR CONSTANT
     IN_FLIGHT_M : LREAL := 0.0111;  (* Wi-Fi bench, 2026-12-12 *)
   END_VAR
 
+  tank_sp := LIMIT(0.10, tank_setpoint_m, 0.90);
   line(s1_entry := s1_entry, s2_fill := s2_fill, s3_check := s3_check,
        s4_gate := s4_gate, s5_good := s5_good, s6_reject := s6_reject,
        clamp_extended := clamp_extended, clamp_retracted := clamp_retracted,
        eject_extended := eject_extended, eject_retracted := eject_retracted,
        motor_ok := motor_ok, estop_ok := estop_ok,
-       pb_start := pb_start, pb_stop_ok := pb_stop_ok, pb_ack := pb_ack,
+       pb_start := pb_start, pb_stop_ok := pb_stop_ok, pb_ack := pb_ack OR scada_ack,
        level_fill_raw := level_fill, level_check_raw := level_check,
        level_tank_raw := level_tank, sim_alive_raw := sim_alive,
-       in_flight_m := IN_FLIGHT_M);
+       in_flight_m := IN_FLIGHT_M, tank_setpoint := tank_sp);
+  scada_ack := FALSE;
 
   conveyor_run := line.conveyor_run;
   fill_valve := line.fill_valve;
@@ -68,5 +80,7 @@ PROGRAM ProductionMain
   lamp_fault := line.lamp_fault;
   pump_speed := line.pump_raw;
   alarms := line.alarms;
+  alarms_active := line.alarms_active;
+  alarms_unacked := line.alarms_unacked;
   plc_alive := plc_alive + 1;   (* UINT wraps 65535 -> 0 *)
 END_PROGRAM

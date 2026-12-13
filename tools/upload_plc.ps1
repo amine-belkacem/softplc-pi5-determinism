@@ -9,18 +9,37 @@
 
 .EXAMPLE
     .\tools\upload_plc.ps1 -Project plc\heartbeat -PiHost 10.215.233.105 -CreateUser
+
+.EXAMPLE
+    .\tools\upload_plc.ps1 -Project plc\production -PiHost 10.215.233.105 -WithOpcUa
+
+    -WithOpcUa also asks for the passwords of the two OPC UA accounts (viewer,
+    operator) and uploads a temporary copy of the project with its OPC UA
+    server (softplc_lab.opcua_server). The editor format keeps those passwords
+    in clear in the project, so the copy is deleted after the upload and they
+    never reach the repository; the runtime only receives their hashes.
 #>
 param(
     [Parameter(Mandatory)] [string] $Project,
     [Parameter(Mandatory)] [string] $PiHost,
     # Only on a fresh runtime: creates the first account with the credentials typed.
-    [switch] $CreateUser
+    [switch] $CreateUser,
+    # Adds the OPC UA server and its two accounts (J4).
+    [switch] $WithOpcUa
 )
 
 $ErrorActionPreference = 'Stop'
 $cli = Join-Path $env:LOCALAPPDATA 'Programs\openplc-cli\openplc-cli.cmd'
 if (-not (Test-Path $cli)) { throw "openplc-cli not found: open OpenPLC Editor 4.4.1 once to install it" }
 $projectPath = Resolve-Path $Project
+$repo = Split-Path -Parent $PSScriptRoot
+$python = Join-Path $repo '.venv\Scripts\python.exe'
+
+function Read-Secret([string] $prompt) {
+    $secure = Read-Host $prompt -AsSecureString
+    return [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
+        [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+}
 
 $user = Read-Host 'Runtime user'
 $secure = Read-Host 'Runtime password' -AsSecureString
@@ -34,6 +53,20 @@ if ($CreateUser) {
     $plain2 = $null
 }
 
+$tempProject = $null
+if ($WithOpcUa) {
+    $env:OPCUA_VIEWER_PASSWORD = Read-Secret 'OPC UA password for "viewer" (read only)'
+    $env:OPCUA_OPERATOR_PASSWORD = Read-Secret 'OPC UA password for "operator" (the SCADA)'
+    $tempProject = Join-Path $env:TEMP ("softplc_opcua_" + [guid]::NewGuid().ToString('N'))
+    try {
+        & $python -m softplc_lab.opcua_server $projectPath $tempProject
+        if ($LASTEXITCODE -ne 0) { throw 'could not write the project copy with OPC UA users' }
+    } finally {
+        Remove-Item Env:OPCUA_VIEWER_PASSWORD, Env:OPCUA_OPERATOR_PASSWORD -ErrorAction SilentlyContinue
+    }
+    $projectPath = $tempProject
+}
+
 try {
     $env:OPENPLC_USER = $user
     $env:OPENPLC_PASSWORD = $plain
@@ -44,6 +77,7 @@ try {
 } finally {
     Remove-Item Env:OPENPLC_USER, Env:OPENPLC_PASSWORD -ErrorAction SilentlyContinue
     $plain = $null
+    if ($tempProject -and (Test-Path $tempProject)) { Remove-Item -Recurse -Force $tempProject }
 }
 if ($code -ne 0) { Write-Host "ECHEC: openplc-cli upload exited with $code" -ForegroundColor Red }
 exit $code

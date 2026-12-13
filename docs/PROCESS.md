@@ -559,6 +559,32 @@ simulator (`results/j3/`, scenarios `openplc_j3_faults*.toml`):
   resync), so the PC may share the blame there. This is what amendment A9
   expected: 100 ms is too short for this Wi-Fi bench.
 
+## ISA-18.2 alarm states, acknowledgement and set point from the SCADA (J4)
+
+Each alarm has an active bit (its cause is present now; an event alarm, a
+step that timed out or a leak found at the end of SETTLE, has no lasting
+cause and stays active until acknowledged) and an unacknowledged bit (set by
+each new occurrence, cleared by an acknowledgement from the button or the
+SCADA). That gives the four ISA-18.2 states: active unacknowledged, active
+acknowledged, cleared unacknowledged, normal. `ALARMS` (`%QW2`) is active OR
+unacknowledged, so an alarm acknowledged while active returns to normal by
+itself when its cause goes; at J3 it waited for a second acknowledgement.
+Bits 0-12 stop the line (FAULT) as before. Two warnings that do not stop it
+were added: TANK_HIGH (bit 13, tank above 0.80 m) and TANK_LOW (bit 14, below
+0.20 m), around the 0.50 m set point.
+
+For the SCADA, `ProductionMain` adds program variables reached over OPC UA:
+`scada_ack` (acknowledges like the button for one scan, then the program
+clears it), `tank_setpoint_m` (the tank set point, kept within 0.10-0.90 m),
+`alarms_active` and `alarms_unacked`. None of them is on the Modbus map.
+
+Checks: `tests/test_alarms_isa.py` (closed loop: the four states, a new
+occurrence after an acknowledgement, an event alarm, a set point of 0.85 m
+from the SCADA raising TANK_HIGH while the line keeps running); three new
+hand tests in `test_production_line.st`; the generated vectors now compare
+`alarms_active` and `alarms_unacked` with the reference on every scan, and
+the F16 and J3 recordings still replay equal on `ProductionMain`.
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why

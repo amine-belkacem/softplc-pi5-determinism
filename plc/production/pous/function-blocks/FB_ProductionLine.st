@@ -12,9 +12,15 @@ FUNCTION_BLOCK FB_ProductionLine
        0 STOPPED   initial state; start (rising edge, stop not pressed) runs
        1 RUNNING   automatic cycle; the stop button asks for a stop
        2 STOPPING  finishes the bottle on the line, then STOPPED
-       3 FAULT     at least one alarm latched; everything off but the fault
-                   lamp. Acknowledge clears the alarms whose cause is gone;
-                   with none left the line is STOPPED and waits for start.
+       3 FAULT     at least one alarm of bits 0-12 in ALARMS; everything off
+                   but the fault lamp. With none left the line is STOPPED
+                   and waits for a start edge.
+
+     Alarm states follow ISA-18.2 (J4): an alarm is active while its cause
+     lasts (an event alarm, bits 3-9 and 11, until acknowledged) and
+     unacknowledged from each new occurrence until acknowledged (button or
+     SCADA). ALARMS = alarms_active OR alarms_unacked, so an acknowledged
+     alarm returns to normal by itself when its cause goes.
 
      Alarm bits (ALARMS register, append only):
         0 ESTOP          emergency stop pressed
@@ -32,6 +38,8 @@ FUNCTION_BLOCK FB_ProductionLine
        12 SENSOR_STUCK   both end switches of a cylinder at once, or a presence
                          sensor on in a step where no bottle can be there,
                          for sensor_scans
+       13 TANK_HIGH      tank level above tank_high_m (warning, line runs on)
+       14 TANK_LOW       tank level below tank_low_m (warning, line runs on)
 
      Bottle steps (softplc_lab.plant.line.Phase), transition to the next:
        0 TRANSFER_IN   conveyor        S2_FILL
@@ -78,12 +86,16 @@ FUNCTION_BLOCK FB_ProductionLine
     sensor_scans : DINT := 10;
     leak_m : LREAL := 0.0015;
     leak_window : DINT := 5;
+    tank_high_m : LREAL := 0.80;
+    tank_low_m : LREAL := 0.20;
   END_VAR
   VAR_OUTPUT
     conveyor_run, fill_valve, clamp_extend, eject_extend : BOOL;
     lamp_run, lamp_fault : BOOL;
     pump_raw : UINT;                    (* %QW1, 1 count = 1E-4 *)
-    alarms : WORD;                      (* %QW2, latched alarm bits *)
+    alarms : WORD;                      (* %QW2, active OR unacknowledged *)
+    alarms_active : WORD;               (* ISA-18.2: cause present (events until ack) *)
+    alarms_unacked : WORD;              (* ISA-18.2: not yet acknowledged *)
     pump_speed : LREAL;                 (* the same command before encoding *)
     mode : INT;
     phase : INT;
@@ -114,6 +126,8 @@ FUNCTION_BLOCK FB_ProductionLine
     leak_first, leak_last : LREAL;
     watch_scans : DINT;
     watch_bit : WORD;
+    events : WORD;                      (* event alarms, active until acknowledged *)
+    present_before : WORD;
   END_VAR
 
   level_fill := INT_TO_LREAL(level_fill_raw) * 1.0E-5;
@@ -149,6 +163,12 @@ FUNCTION_BLOCK FB_ProductionLine
   IF s5_on >= exit_jam_scans THEN
     present := present OR 16#0400;
   END_IF;
+  IF level_tank > tank_high_m THEN
+    present := present OR 16#2000;
+  END_IF;
+  IF level_tank < tank_low_m THEN
+    present := present OR 16#4000;
+  END_IF;
   IF (clamp_extended AND clamp_retracted) OR (eject_extended AND eject_retracted) THEN
     present := present OR 16#1000;
   END_IF;
@@ -173,13 +193,16 @@ FUNCTION_BLOCK FB_ProductionLine
   END_IF;
 
   (* -- modes ---------------------------------------------------------- *)
-  alarms := alarms OR present;
-  IF (alarms <> 16#0000) AND (mode = 3) AND pb_ack THEN
-    (* acknowledge: an alarm whose cause is gone clears, the others stay *)
-    alarms := alarms AND present;
+  (* each new occurrence is unacknowledged *)
+  alarms_unacked := alarms_unacked OR (present AND NOT present_before);
+  present_before := present;
+  IF pb_ack THEN
+    alarms_unacked := 16#0000;
+    events := 16#0000;
   END_IF;
+  alarms := present OR events OR alarms_unacked;
   resume := FALSE;
-  IF alarms <> 16#0000 THEN
+  IF (alarms AND 16#1FFF) <> 16#0000 THEN
     mode := 3;
   ELSIF mode = 3 THEN
     mode := 0;
@@ -241,7 +264,8 @@ FUNCTION_BLOCK FB_ProductionLine
       END_IF;
       IF done THEN
         IF (leak_last - leak_first) / DINT_TO_LREAL(leak_window) > leak_m THEN
-          alarms := alarms OR 16#0800;
+          events := events OR 16#0800;
+          alarms_unacked := alarms_unacked OR 16#0800;
           mode := 3;
         END_IF;
         leak_first := 0.0;
@@ -283,11 +307,15 @@ FUNCTION_BLOCK FB_ProductionLine
         10: watch_scans := to_exit_scans;     watch_bit := 16#0200;
       END_CASE;
       IF (watch_bit <> 16#0000) AND (scans >= watch_scans) THEN
-        alarms := alarms OR watch_bit;
+        events := events OR watch_bit;
+        alarms_unacked := alarms_unacked OR watch_bit;
         mode := 3;
       END_IF;
     END_IF;
   END_IF;
+
+  alarms_active := present OR events;
+  alarms := alarms_active OR alarms_unacked;
 
   (* -- outputs ------------------------------------------------------------ *)
   IF mode = 1 OR mode = 2 THEN

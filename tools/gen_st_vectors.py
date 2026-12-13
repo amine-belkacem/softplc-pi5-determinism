@@ -464,7 +464,8 @@ def run_line(text: str, seconds: float, extra: dict):
         pump = io.PUMP_SPEED.encode(out.pump_speed)
         # SIM_ALIVE above the 15 input bits: 31 bits, still a positive DINT.
         packed_in = bits_in + (q.sim_alive << len(IN_BITS))
-        rows.append((packed_in, c_fill, c_check, c_tank, bits_out + 64 * pump, ref.mode.name, out.alarms))
+        rows.append((packed_in, c_fill, c_check, c_tank, bits_out + 64 * pump, ref.mode.name, out.alarms,
+                     int(ref.active), int(ref.unacked)))
         return out
 
     ref.scan = q_scan
@@ -506,6 +507,8 @@ def production_line_file() -> str:
             + int_array("tank", [r[3] for r in rows])
             + int_array("expected", [r[4] for r in rows])
             + int_array("alarm", [r[6] for r in rows])
+            + int_array("active", [r[7] for r in rows])
+            + int_array("unacked", [r[8] for r in rows])
             + "    k : DINT;\n    got : DINT;\n    n : DINT;\n    wrong : DINT;\n    first_wrong : DINT;\n"
             "  END_VAR\n"
             "  (* No ASSERT inside the loop: STruC++ 1.0.0 would ignore it. *)\n"
@@ -520,7 +523,9 @@ def production_line_file() -> str:
             f"       settle_scans := {pl.settle_scans}, check_scans := {pl.check_scans},\n"
             f"       scan_s := {lreal(pl.scan_s)});\n"
             f"    got := {outs} + UINT_TO_DINT(line.pump_raw) * 64;\n"
-            "    IF (got <> expected[k]) OR (WORD_TO_DINT(line.alarms) <> alarm[k]) THEN\n"
+            "    IF (got <> expected[k]) OR (WORD_TO_DINT(line.alarms) <> alarm[k])\n"
+            "       OR (WORD_TO_DINT(line.alarms_active) <> active[k])\n"
+            "       OR (WORD_TO_DINT(line.alarms_unacked) <> unacked[k]) THEN\n"
             "      wrong := wrong + 1;\n"
             "      IF first_wrong = 0 THEN\n"
             "        first_wrong := k;\n"
@@ -543,7 +548,7 @@ def production_line_file() -> str:
         f"   SIM_ALIVE = inp / {1 << len(IN_BITS)}.\n"
         "   fill, check, tank: the three input registers (signed counts for the bottles).\n"
         f"   expected: output bits ({out_names}) + 64 * PUMP_SPEED register;\n"
-        "   alarm: the ALARMS register. *)\n\n"
+        "   alarm: the ALARMS register; active, unacked: the ISA-18.2 words (J4). *)\n\n"
         "SETUP\n  VAR\n    line : FB_ProductionLine;\n  END_VAR\nEND_SETUP\n\n"
     )
     return head + "\n".join(parts)

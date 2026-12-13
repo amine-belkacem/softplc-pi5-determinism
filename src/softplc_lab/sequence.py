@@ -38,6 +38,13 @@ class Alarm(IntFlag):
     EXIT_JAM = 1 << 10  # S5 occupied for too long
     VALVE_LEAK = 1 << 11  # the level rises with the valve closed
     SENSOR_STUCK = 1 << 12  # both end switches at once, or a presence sensor where no bottle can be
+    # J4: warnings, they do not stop the line
+    TANK_HIGH = 1 << 13
+    TANK_LOW = 1 << 14
+
+
+# Alarms that stop the line; the others only warn.
+TRIP = Alarm(0x1FFF)
 
 
 @dataclass(frozen=True)
@@ -57,6 +64,8 @@ class AlarmParams:
     sensor: int = 10  # presence sensor on where no bottle can be
     leak_m: float = 0.0015  # level rise during SETTLE, valve closed
     leak_window: int = 5  # scans averaged at each end of the SETTLE sample
+    tank_high_m: float = 0.80  # J4 warnings, set point 0.50 m
+    tank_low_m: float = 0.20
 
 
 class Mode(Enum):
@@ -128,7 +137,19 @@ class ReferenceSequence:
         self.setpoint_m = setpoint_m
         self.mode = Mode.RUNNING if running else Mode.STOPPED
         self.a = alarm_params or AlarmParams()
-        self.alarms = Alarm(0)  # latched until acknowledged
+        # ISA-18.2 (J4). An alarm is active while its cause lasts; an event
+        # alarm (a step that timed out, a leak found at the end of SETTLE) has
+        # no lasting cause and stays active until acknowledged. It is
+        # unacknowledged from each new occurrence until the operator
+        # acknowledges it (button or SCADA). The ALARMS register is
+        # active OR unacknowledged: an acknowledged alarm returns to normal by
+        # itself when its cause goes.
+        self.alarms = Alarm(0)
+        self.active = Alarm(0)
+        self.unacked = Alarm(0)
+        self._events = Alarm(0)
+        self._present_before = Alarm(0)
+        self.tank_setpoint_m = params.tank.setpoint_m  # writable from the SCADA
         self._alive_before: int | None = None
         self._alive_still = 0
         self._s5_on = 0
@@ -158,6 +179,10 @@ class ReferenceSequence:
         self._s5_on = self._s5_on + 1 if inp.s5_good else 0
         if self._s5_on >= a.exit_jam:
             now |= Alarm.EXIT_JAM
+        if inp.level_tank > a.tank_high_m:
+            now |= Alarm.TANK_HIGH
+        if inp.level_tank < a.tank_low_m:
+            now |= Alarm.TANK_LOW
         if (inp.clamp_extended and inp.clamp_retracted) or (inp.eject_extended and inp.eject_retracted):
             now |= Alarm.SENSOR_STUCK
         for name, phases in NO_BOTTLE_AT.items():
@@ -167,17 +192,26 @@ class ReferenceSequence:
                 now |= Alarm.SENSOR_STUCK
         return now
 
+    def _raise(self, event: Alarm) -> None:
+        """An event alarm found by the sequence: active and unacknowledged."""
+        self._events |= event
+        self.unacked |= event
+        self.alarms |= event
+        self.mode = Mode.FAULT
+
     def scan(self, inp: Inputs) -> Outputs:
         self._scan_count += 1
         start_pressed = inp.pb_start and not self._start_before
         self._start_before = inp.pb_start
 
         present = self._present(inp)
-        self.alarms |= present
-        if self.alarms and self.mode is Mode.FAULT and inp.pb_ack:
-            # Acknowledge: an alarm whose cause is gone clears, the others stay.
-            self.alarms &= present
-        if self.alarms:
+        self.unacked |= present & ~self._present_before
+        self._present_before = present
+        if inp.pb_ack:
+            self.unacked = Alarm(0)
+            self._events = Alarm(0)
+        self.alarms = present | self._events | self.unacked
+        if self.alarms & TRIP:
             self.mode = Mode.FAULT
         elif self.mode is Mode.FAULT:
             self.mode = Mode.STOPPED
@@ -191,6 +225,8 @@ class ReferenceSequence:
         if self.mode in (Mode.RUNNING, Mode.STOPPING):
             self._level_loop(inp)
             self._sequence(inp)
+        self.active = present | self._events
+        self.alarms = self.active | self.unacked
         return self.outputs()
 
     def outputs(self) -> Outputs:
@@ -212,7 +248,7 @@ class ReferenceSequence:
         tp = self.p.tank
         y = np.array([inp.level_tank])
         cmd, self._integral = tank.pi_scan(
-            y, tp.setpoint_m, self._integral, tp, self.p.plc.scan_s
+            y, self.tank_setpoint_m, self._integral, tp, self.p.plc.scan_s
         )
         if self.pump_signal is not None:
             t = np.array([self._scan_count * self.p.plc.scan_s])
@@ -291,8 +327,7 @@ class ReferenceSequence:
             if self._scans >= pl.settle_scans:
                 # Valve closed, bottle clamped: the level must stay flat.
                 if (self._leak[1] - self._leak[0]) / w > self.a.leak_m:
-                    self.alarms |= Alarm.VALVE_LEAK
-                    self.mode = Mode.FAULT
+                    self._raise(Alarm.VALVE_LEAK)
                 self._leak = [0.0, 0.0]
                 return self._go(Phase.UNCLAMP)
         elif phase == Phase.UNCLAMP:
@@ -323,8 +358,7 @@ class ReferenceSequence:
 
         watched = WATCHED.get(phase)
         if watched is not None and self._scans >= getattr(self.a, watched[0]):
-            self.alarms |= watched[1]
-            self.mode = Mode.FAULT
+            self._raise(watched[1])
 
     def _finish(self) -> None:
         n, s, ss = self._settle
