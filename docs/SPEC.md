@@ -259,8 +259,8 @@ purpose and may be amended once that specification exists.
 | J1 | plant core (done) + sorting station, discrete faults, emergency stop, real-time Modbus server, `docs/IO_MAP.md`, live view (F11), real-time drifts (F13), falsification hook and traces (F15, after the sorting station), watermark input (F17) |
 | J2 | production Grafcet in ST, `FB_TankPI` (F9), `FB_CycleFeatures` (F10), the line runs, replay (F16) |
 | J3 | GEMMA, watchdogs, every fault detected in time (F4, F6, F7) |
-| J4 | OPC UA with the read-only account (F14), FUXA synoptic, ISA-18.2 alarms, history, tank level trend and high/low alarms (F5, F8), demo video, recording of the run used by the online demo |
-| J5 | direct Ethernet cable: liquid in flight measured again, 1000-bottle campaign (F3); measurements on the stock kernel (M1-M6) |
+| J4 | OPC UA with the read-only account (F14), FUXA synoptic, ISA-18.2 alarms, history, tank level trend and high/low alarms (F5, F8) |
+| J5 | direct Ethernet cable: liquid in flight measured again, link watchdog value (A9), 1000-bottle campaign (F3), recording of the run used by the online demo and demo video (A10); measurements on the stock kernel (M1-M6) |
 | J6 | PREEMPT_RT, same matrix, verdict |
 | J7 | external GPIO measurement with a logic analyser (about 25 € of hardware) |
 | J8 | publication, online demo published (F12) |
@@ -272,9 +272,10 @@ purpose and may be amended once that specification exists.
 | A1 | 2026-11-16 | ics-stealthy-attack-bench, plc-drift-twin | buffer tank, variable-speed pump, PI level loop, features t1-t2, three Modbus signals (tank level, pump command, level set point). Details in `docs/PROCESS.md`. | done (`6a75a01`) |
 | A2 | 2026-11-30 | ics-stealthy-attack-bench | hook to falsify sensor readings in the simulator, and traces sampled every 100 ms | done at J1 (`plant/falsify.py`), off by default like A1 |
 | A3 | 2026-12-11 | me | live view of the process in a browser (F11), at J1 instead of waiting for the J4 SCADA | done at J1 (`view.py`, `viewer/`) |
-| A4 | 2026-12-11 | me | online demo that replays a recorded run (F12); recorded at J4, published at J8 because nothing goes public earlier | accepted, to do at J4 and J8 |
+| A4 | 2026-12-11 | me | online demo that replays a recorded run (F12); recorded at J4, published at J8 because nothing goes public earlier | accepted; recording moved to J5 (A10), publication at J8 |
 | A5 | 2026-12-11 | plc-drift-twin, LLM-written PLC code | real-time drifts (F13), read-only OPC UA account (F14), replay of recorded inputs on another ST program (F16) | accepted, to do at J1 (F13), J2 (F16) and J4 (F14) |
 | A6 | 2026-12-11 | ics-stealthy-attack-bench | F15 made precise before being coded (one call per scan with the three sensors, commands in force, state, per-line parameters, damage ground truth); watermark input on the pump command (F17) | done at J1 (F15 in `plant/falsify.py`, F17 in `plant/watermark.py`) |
 | A7 | 2026-12-11 | me | OpenPLC Runtime v4.3.2 -> v4.4.1 (fe0ccce) before the first install, to match OpenPLC Editor 4.4.1. Checked unchanged: pymodbus 3.11.2, the Modbus client keeping the last value, the relative sleep of the master. New: a dispatcher thread wakes the tasks, and finer scan statistics (wake latency, dispatch delay). | done |
 | A8 | 2026-12-12 | me | 1000-bottle campaign (F3) moved from J2 to J5, on the Ethernet link. On the Wi-Fi bench the valve closes about 39 ms late and the overfill spreads by 2.0 mm (6.5 to 15.2 mm), more than the 4 mm tolerance allows; the in-flight value of the PLC program is set to the 11.1 mm measured there and measured again on the cable. | accepted |
 | A9 | 2026-12-12 | me | F7 made measurable: on the Wi-Fi bench the link stalled for more than 0.5 s, and even on a cable the PLC normally sees `SIM_ALIVE` unchanged for 1 or 2 scans, so 3 polling periods would trip on healthy links. Both watchdogs (PLC on `SIM_ALIVE`, remote I/O on `PLC_ALIVE`) use 100 ms in software in the loop; the bench value is set at J5 on the cable to twice the longest normal gap measured there. F7 then reads: safe state within that timeout + 3 polling periods. New register `ALARMS` (`%QW2`) appended to the I/O map. | accepted |
+| A10 | 2026-12-14 | me | Recording of the online demo run (F12) and the demo video moved from J4 to J5, on the Ethernet link. On the Wi-Fi bench a COMM_LOSS no fault caused stopped the line at 37.6 s of the demo attempt and the planned clamp jam never showed (`results/j4/demo_attempt_wifi*`); the run showed the link, not the line. | accepted |
