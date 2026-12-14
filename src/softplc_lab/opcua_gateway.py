@@ -76,7 +76,8 @@ def snapshot(sim: Simulator) -> dict:
     return vals
 
 
-async def serve(scenario: Scenario, port: int, passwords: dict[str, str], workdir: Path) -> None:
+async def serve(scenario: Scenario, port: int, passwords: dict[str, str], workdir: Path,
+                modbus_port: int = 5021) -> None:
     from asyncua import Server, ua
     from asyncua.crypto.cert_gen import setup_self_signed_certificate
     from asyncua.crypto.permission_rules import PermissionRuleset
@@ -147,7 +148,8 @@ async def serve(scenario: Scenario, port: int, passwords: dict[str, str], workdi
     # The PLC starts with tank_setpoint_m := 0.5 (ProductionMain); the node must
     # start there too, or the loop below would set the reference to 0.10 m.
     await nodes["tank_setpoint_m"][0].write_value(ua.Variant(float(ref.tank_setpoint_m), ua.VariantType.Double))
-    sim.start("127.0.0.1", 5021)  # the line runs in real time; its Modbus side is not used
+    # The line runs in real time; its Modbus side is not used, but it needs a free port.
+    sim.start("127.0.0.1", modbus_port)
     print(f"OPC UA stand-in on opc.tcp://127.0.0.1:{port}/openplc/opcua (scenario seed {scenario.seed})")
     async with server:
         while not sim.wait(0.0):

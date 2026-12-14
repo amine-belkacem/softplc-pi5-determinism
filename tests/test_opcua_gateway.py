@@ -15,11 +15,19 @@ from softplc_lab.simulator import Scenario  # noqa: E402
 PASSWORDS = {"viewer": "test-only-viewer", "operator": "test-only-operator"}
 
 
+def free_port() -> int:
+    import socket
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 def test_stand_in_rights_match_f14(tmp_path):
-    port = 4900 + int(time.time()) % 50
+    port = free_port()
     t = threading.Thread(
         target=lambda: asyncio.run(opcua_gateway.serve(Scenario(running_at_start=True, duration_s=40.0),
-                                                       port, PASSWORDS, tmp_path / "srv")),
+                                                       port, PASSWORDS, tmp_path / "srv", free_port())),
         daemon=True,
     )
     (tmp_path / "srv").mkdir()
@@ -40,11 +48,11 @@ def test_stand_in_starts_at_the_plc_set_point(tmp_path):
     """ProductionMain starts with tank_setpoint_m := 0.5; the stand-in must too."""
     from asyncua import Client
 
-    port = 4960 + int(time.time()) % 30
+    port = free_port()
     (tmp_path / "srv").mkdir()
     t = threading.Thread(
         target=lambda: asyncio.run(opcua_gateway.serve(Scenario(running_at_start=True, duration_s=20.0),
-                                                       port, PASSWORDS, tmp_path / "srv")),
+                                                       port, PASSWORDS, tmp_path / "srv", free_port())),
         daemon=True,
     )
     t.start()
