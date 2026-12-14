@@ -694,6 +694,18 @@ during the run. That version also kept one input time for both emergency
 stops; the 55 s it gave for the second one was removed from the report and
 the verdicts recomputed (`--reevaluate`).
 
+### Demo recording attempt on Wi-Fi (2026-12-14)
+
+`scenarios/demo_j4.toml` (production, then a clamp jam and its alarm,
+acknowledged and restarted) was run on the bench to record the trace of the
+online demo (F12). On the reference it gives CLAMP_JAM at 64.9 s and 11 good
+bottles. On the bench (`results/j4/demo_attempt_wifi*`) the line stopped at
+37.6 s on a COMM_LOSS no fault caused: a Wi-Fi stall longer than the 100 ms
+watchdog. It stayed in fault until the acknowledgement at 70 s, so the clamp
+jam came while the line was stopped and never showed. It stopped again at
+73.9 s for the same reason, and made 2 bottles instead of 11. That run shows
+the link, not the line. A clean recording needs the Ethernet link of J5.
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why
