@@ -663,6 +663,37 @@ device security must be posted as an object (a JSON string is stored twice
 encoded and FUXA connects without security), and the layout needs
 `inputdialog`, which FUXA reads without checking it exists.
 
+### F5 and F8 on the Pi (2026-12-14, Wi-Fi bench)
+
+`softplc-scada-check` runs `scenarios/scada_f5_f8.toml` on the simulator
+driven by OpenPLC, with FUXA connected to the PLC over OPC UA, and takes
+every time on the PC's clock: T1 when the simulator reads the bit rise in
+the `ALARMS` register the PLC writes, T0 when the emergency stop or thermal
+input changes, T2 when FUXA stores the new `alarms_active` in its history.
+Report: `results/j4/scada_f5_f8.json`.
+
+- F5: from the PLC bit to FUXA, 0.04 to 0.13 s (two emergency stops, thermal
+  trip, exit jam, and two fill timeouts); from the input, 0.18 to 0.19 s.
+  Within the 1 s limit. COMM_LOSS is not measured: it rises when the Modbus
+  link is cut, so its T1, read through that link, is not when the PLC
+  raised it.
+- F8: in FUXA's history, the emergency stop (twice, once acknowledged while
+  still pressed), the thermal trip and the exit jam follow exactly the
+  ISA-18.2 state sequences of the reference on the same scenario. The bench
+  added alarms the scenario does not contain: COMM_LOSS about twenty times in
+  90 s (the hotspot's Wi-Fi stalls longer than the 100 ms of amendment A9) and
+  FILL_TIMEOUT twice (inputs frozen during a stall); they are listed in the
+  report, not compared.
+
+Three things had to be fixed before this run. FUXA was refreshing its OPC UA
+values once a second (the device's `polling`, which FUXA uses as sampling and
+publishing interval); it is now 100 ms, the PLC server's own cycle. The first
+version of the tool polled FUXA's API every 20 ms and hit its limit of 1000
+requests per 5 minutes; T2 now comes from FUXA's history and nothing polls
+during the run. That version also kept one input time for both emergency
+stops; the 55 s it gave for the second one was removed from the report and
+the verdicts recomputed (`--reevaluate`).
+
 ## Amendment 1 (2026-11-16): buffer tank with a PI level loop
 
 ### Why

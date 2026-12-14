@@ -7,7 +7,7 @@
       "name": "PLC",
       "type": "OPCUA",
       "enabled": true,
-      "polling": 1000,
+      "polling": 100,
       "property": {
         "address": "opc.tcp://172.23.213.105:4840/openplc/opcua"
       },

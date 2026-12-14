@@ -98,7 +98,11 @@ def project(address: str, views: list | None = None) -> dict:
                 "name": "PLC",
                 "type": "OPCUA",
                 "enabled": True,
-                "polling": 1000,
+                # FUXA uses it as the OPC UA subscription's sampling and
+                # publishing interval: at 1000 ms its values (and its history)
+                # moved on a 1 s grid, too coarse for F5. 100 ms is the PLC
+                # OPC UA server's own cycle (cycleTimeMs).
+                "polling": 100,
                 "property": {"address": address},
                 "tags": tags(),
             }
