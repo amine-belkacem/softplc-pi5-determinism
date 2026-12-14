@@ -41,10 +41,18 @@ function Read-Secret([string] $prompt) {
         [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
 }
 
-$user = Read-Host 'Runtime user'
-$secure = Read-Host 'Runtime password' -AsSecureString
-$plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
-    [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+# Saved accounts (tools\with_secrets.ps1 puts them in this process's
+# environment); otherwise they are asked at the prompt.
+$fromSaved = [bool]($env:OPENPLC_USER -and $env:OPENPLC_PASSWORD -and -not $CreateUser)
+if ($fromSaved) {
+    $user = $env:OPENPLC_USER
+    $plain = $env:OPENPLC_PASSWORD
+} else {
+    $user = Read-Host 'Runtime user'
+    $secure = Read-Host 'Runtime password' -AsSecureString
+    $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
+        [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+}
 if ($CreateUser) {
     $again = Read-Host 'Same password again' -AsSecureString
     $plain2 = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
@@ -55,8 +63,12 @@ if ($CreateUser) {
 
 $tempProject = $null
 if ($WithOpcUa) {
-    $env:OPCUA_VIEWER_PASSWORD = Read-Secret 'OPC UA password for "viewer" (read only)'
-    $env:OPCUA_OPERATOR_PASSWORD = Read-Secret 'OPC UA password for "operator" (the SCADA)'
+    if (-not $env:OPCUA_VIEWER_PASSWORD) {
+        $env:OPCUA_VIEWER_PASSWORD = Read-Secret 'OPC UA password for "viewer" (read only)'
+    }
+    if (-not $env:OPCUA_OPERATOR_PASSWORD) {
+        $env:OPCUA_OPERATOR_PASSWORD = Read-Secret 'OPC UA password for "operator" (the SCADA)'
+    }
     $env:OPCUA_BIND = $PiHost  # 0.0.0.0 ends up on 127.0.1.1 on this Pi
     $tempProject = Join-Path $env:TEMP ("softplc_opcua_" + [guid]::NewGuid().ToString('N'))
     try {

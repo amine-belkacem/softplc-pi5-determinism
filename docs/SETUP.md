@@ -176,3 +176,40 @@ Pass criteria for J0:
 | heartbeat | counter moves; estimated period close to 10 ms |
 | echo | `NOT(x)` returned for 0x0000, 0x1234, 0xA5A5, 0xFFFF |
 | RTT sample | recorded and labelled `wifi`; a first look only, not a result |
+
+## Typing fewer passwords (optional)
+
+Two one-time settings, made by the bench owner, so that starting OpenPLC and
+uploading a program no longer ask for passwords. No password is ever stored
+in this repository.
+
+**On the Pi: start and stop OpenPLC without sudo's password.** From the PC:
+
+```powershell
+scp pi/allow_openplc_sudo.sh pi5:softplc-lab/pi/
+ssh -t pi5 "sudo bash ~/softplc-lab/pi/allow_openplc_sudo.sh"
+```
+
+It writes `/etc/sudoers.d/openplc-runtime` (checked with `visudo` before it
+goes in place) allowing only `systemctl start` and `systemctl stop` of
+`openplc-runtime.service`; every other sudo command still asks. Undo:
+`sudo rm /etc/sudoers.d/openplc-runtime`.
+
+**On the PC: save the accounts once, encrypted for your Windows account.**
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\save_credentials.ps1
+```
+
+It asks for the OpenPLC runtime account and the two OPC UA passwords and
+writes `%USERPROFILE%\.softplc-pi5-determinism\credentials.clixml`, where
+the passwords are encrypted with Windows DPAPI: only this Windows account on
+this PC can read them. `tools\with_secrets.ps1 <command>` then runs a bench
+command with them in its own environment only, for example:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\with_secrets.ps1 powershell -NoProfile -ExecutionPolicy Bypass -File tools\upload_plc.ps1 -Project plc\production -PiHost 172.23.213.105 -WithOpcUa
+```
+
+Delete the file to forget the accounts; run `save_credentials.ps1` again to
+change them.
