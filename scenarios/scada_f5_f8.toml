@@ -1,0 +1,62 @@
+# J4: alarms for the SCADA measurements (F5: display delay, F8: history).
+# OpenPLC's Modbus master takes about 15 s to reach the simulator after an
+# upload, and the PLC starts in FAULT (inputs at 0 before the first poll), so
+# the operator acknowledges at 20 s and starts at 21 s.
+#   softplc-scada-check --scenario scenarios/scada_f5_f8.toml ...
+seed = 1950
+duration_s = 115.0
+
+[[press]]
+button = "ack"
+at_s = 20.0
+[[press]]
+button = "start"
+at_s = 21.0
+
+# emergency stop held 1 s
+[[press]]
+button = "estop"
+at_s = 30.0
+hold_s = 1.0
+[[press]]
+button = "ack"
+at_s = 33.0
+[[press]]
+button = "start"
+at_s = 34.0
+
+# thermal trip for 2 s
+[[fault]]
+kind = "motor_trip"
+start_s = 45.0
+end_s = 47.0
+[[press]]
+button = "ack"
+at_s = 49.0
+[[press]]
+button = "start"
+at_s = 50.0
+
+# jam at the exit for 6 s
+[[fault]]
+kind = "exit_jam"
+start_s = 60.0
+end_s = 66.0
+[[press]]
+button = "ack"
+at_s = 68.0
+[[press]]
+button = "start"
+at_s = 69.0
+
+# emergency stop acknowledged while still pressed (active, acknowledged)
+[[press]]
+button = "estop"
+at_s = 85.0
+hold_s = 3.0
+[[press]]
+button = "ack"
+at_s = 86.5
+[[press]]
+button = "start"
+at_s = 90.0

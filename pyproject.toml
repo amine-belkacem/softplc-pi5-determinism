@@ -24,6 +24,7 @@ softplc-replay = "softplc_lab.replay:main"
 softplc-opcua-check = "softplc_lab.opcua_check:main"
 softplc-opcua-gateway = "softplc_lab.opcua_gateway:main"
 softplc-fuxa-project = "softplc_lab.fuxa_project:main"
+softplc-scada-check = "softplc_lab.scada_check:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
